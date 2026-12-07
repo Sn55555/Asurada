@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import uuid
+import wave
 from contextlib import ExitStack, redirect_stdout
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -23,7 +24,8 @@ from asurada.response_composer import assess_domain
 from asurada.interaction import build_snapshot_query_input_event
 from asurada.live_speech import live_speech_client
 from asurada.published_session import PublishedSessionProbe
-from asurada.race_voice_catalog import DRIVER_READINGS, corner_assist_phrases
+from asurada.race_voice_catalog import DRIVER_READINGS, corner_assist_phrases, key
+from asurada.personality_voice_worker import valid_voice_file
 from asurada.semantic_normalizer import corner_gear_command
 from asurada.tyre_forecast import wear_forecast
 from asurada.tv_race_queries import race_position
@@ -82,9 +84,10 @@ BILINGUAL = {"type": "object", "properties": {"ja": {"type": "string"}, "zh": {"
              "required": ["ja", "zh"], "additionalProperties": False}
 
 
-def chat(messages, stream, lines=None):
+def chat(messages, stream, lines=None, *, compact=False):
     body = {"model": MODEL, "messages": messages, "think": False, "stream": stream,
-            "keep_alive": "10m", "options": {"num_ctx": CONTEXT_SIZE, "num_predict": REPLY_TOKENS, "temperature": 0.23}}
+            "keep_alive": "10m", "options": {"num_ctx": 3072 if compact else CONTEXT_SIZE, "num_predict": 108 if compact else REPLY_TOKENS,
+                                           "temperature": 0.23}}
     if stream:
         if lines:
             body["format"] = {**BILINGUAL, "properties": {"ja": {"type": "string", "enum": list(lines)},
@@ -107,6 +110,22 @@ def retained_history(history, profile, budget):
         kept.append(exchange)
         budget -= cost
     return [message for exchange in reversed(kept) for message in exchange]
+
+
+_RACE_CHAT = re.compile(
+    r"遥测|电台|车损|受损|油量|圈速|还剩.*圈|轮胎|时差|排第|名次|前[翼车]|"
+    r"后[翼车]|刹车|刹点|进站|档位|挡位|部署|里程|比赛情况|开得怎样|开得怎么样|\b(?:ERS|DRS)\b", re.I)
+_COMPACT_CHAT_STYLE = (
+    "君はナビシステムのアスラーダ。自称は「私」、相手は目の前のハヤト。"
+    "今の問いに、直前の話を踏まえて短い常体の一文で答える。訂正されたら受け入れて話を進める。"
+    "今回の雑談には走行データを使わない。走行中だと決めつけたり、過去の出来事を作ったりしない。"
+    "JSONは最初に短い日本語のja、次に同じ意味・視点の中国語のzh。中文写隼人。"
+)
+
+
+def compact_chat_messages(question, history, profile):
+    return [{"role": "system", "content": _COMPACT_CHAT_STYLE},
+            *retained_history(history[-4:], profile, 5000), {"role": "user", "content": question}]
 
 
 def race_facts(feed):
@@ -145,14 +164,16 @@ class RepeatedReply(Exception):
     pass
 
 
-def generate_reply(messages, phrases, publish_translation, cancelled, lines):
+def generate_reply(messages, phrases, publish_translation, cancelled, lines, compact=False, japanese_ready=None,
+                   overlap_subtitles=False):
     previous = [m["content"] for m in messages if m["role"] == "assistant"][-4:]
     repeat_request = re.search(r"再(?:说|播|念|重复)一遍|再说一次|重复一[遍次]", messages[-1]["content"])
     avoid = () if lines or repeat_request else tuple(previous)
     try:
         for attempt in range(2):
             try:
-                stream_reply(messages, phrases, publish_translation, cancelled, lines, avoid)
+                stream_reply(messages, phrases, publish_translation, cancelled, lines, avoid, compact=compact,
+                             japanese_ready=japanese_ready, overlap_subtitles=overlap_subtitles)
                 break
             except RepeatedReply:
                 if attempt:
@@ -178,12 +199,14 @@ def generate_reply(messages, phrases, publish_translation, cancelled, lines):
         phrases.put(None)
 
 
-def stream_reply(messages, phrases, publish_translation, cancelled, lines, avoid):
+def stream_reply(messages, phrases, publish_translation, cancelled, lines, avoid, *, compact=False, japanese_ready=None,
+                 overlap_subtitles=False):
     raw = ""
     emitted = 0
     chinese = ""
     complete_phrases = []
-    with chat(messages, True, lines) as response:
+    recorded_japanese = False
+    with (chat(messages, True, lines, compact=True) if compact else chat(messages, True, lines)) as response:
         for line in response:
             if cancelled.is_set():
                 return
@@ -211,13 +234,19 @@ def stream_reply(messages, phrases, publish_translation, cancelled, lines, avoid
                 part = tail[:length].strip()
                 if any(char.isalnum() for char in part):
                     complete_phrases.append(part)
+            if closed and complete_phrases and not recorded_japanese:
+                recorded_japanese = True
+                if japanese_ready is not None:
+                    japanese_ready()
+                if overlap_subtitles:
+                    phrases.put("".join(complete_phrases))
             translation, zh_closed = string_field(raw, "zh")
             translation = without_leading_ack(translation, zh_closed, _ZH_ACK)
             if lines:
                 translation = lines.get(japanese, "") if closed else ""
             elif "ナイト・シューマッハ" in japanese:
                 translation = re.sub(r"[奈纳]特[·・\s]?舒马赫", "奈特·舒马赫", translation)
-            if translation != chinese:
+            if translation != chinese and (zh_closed or not compact):
                 chinese = translation
                 publish_translation(chinese)
             if event.get("done"):
@@ -226,32 +255,49 @@ def stream_reply(messages, phrases, publish_translation, cancelled, lines, avoid
                     raise RuntimeError("8B 没有给出完整的日语回答和中文字幕。")
                 # Open replies can stall between model sentences. Validate the
                 # text first; the player still opens after only the first PCM sentence.
-                for part in complete_phrases:
-                    phrases.put(part)
+                if overlap_subtitles and recorded_japanese:
+                    return
+                if compact:
+                    phrases.put("".join(complete_phrases))
+                else:
+                    for part in complete_phrases:
+                        phrases.put(part)
                 return
     raise RuntimeError("8B 的回答在传输中断开。")
 
 
 class Reply:
-    def __init__(self, messages=None, lines=None, *, spoken=None):
+    def __init__(self, messages=None, lines=None, *, spoken=None, compact=False, overlap_subtitles=None):
         self.phrases = queue.Queue()
         self.cancelled = threading.Event()
         self.panel = None
         self.chinese = ""
         self.lock = threading.Lock()
+        self.fixed = bool(spoken)
+        self.compact = compact
+        enabled = os.getenv("ASURADA_OVERLAP_SUBTITLES") == "1" if overlap_subtitles is None else overlap_subtitles
+        self.overlap_subtitles = bool(enabled and compact and not lines and not spoken)
+        self.japanese_ready_ms = None
+        self.subtitle_ready_ms = None
         if spoken:
             ja, self.chinese = spoken
             self.phrases.put(ja)
             self.phrases.put(None)
             return
         threading.Thread(target=generate_reply,
-                         args=(messages, self.phrases, self.translate, self.cancelled, lines), daemon=True).start()
+                         args=(messages, self.phrases, self.translate, self.cancelled, lines, compact,
+                               self.record_japanese_ready, self.overlap_subtitles), daemon=True).start()
+
+    def record_japanese_ready(self):
+        self.japanese_ready_ms = now_ms()
 
     def translate(self, text):
         with self.lock:
             if self.cancelled.is_set():
                 return
             self.chinese = text
+            if self.compact:
+                self.subtitle_ready_ms = now_ms()
             if self.panel is not None:
                 self.panel.update(fields={"answer_zh": text})
 
@@ -313,26 +359,63 @@ def play_reply(panel, reply, voice_dir, resident, client, context, device, rate,
             raise RuntimeError("音频输出发生变化，问答已停止。")
 
     with ExitStack() as resources:
-        def prepare_audio(text):
+        def send_audio(text):
+            if reply.fixed:
+                cached = VOICE / "ja" / (key(text) + ".wav")
+                if valid_voice_file(cached, text):
+                    with wave.open(str(cached), "rb") as audio:
+                        publish(audio.readframes(audio.getnframes()), audio.getframerate())
+                    return
             chunks = []
             asset = uuid.uuid4().hex + uuid.uuid4().hex
+            started = time.monotonic()
+            ready = None
+            source_rate = None
+            buffered_frames = 0
+            released = False
+
+            def collect(pcm, pcm_rate):
+                nonlocal ready, source_rate, buffered_frames, released
+                if source_rate is not None and source_rate != pcm_rate:
+                    raise RuntimeError("日语回答的采样率不一致。")
+                source_rate = pcm_rate
+                now = time.monotonic()
+                if ready is None:
+                    ready = now
+                    panel.update(fields={"tts_first_chunk_ms": now_ms()})
+                if released:
+                    publish(pcm, pcm_rate)
+                    return
+                chunks.append(pcm)
+                buffered_frames += len(pcm) // 2
+                # Include the initial decoder cost before letting an unsteady
+                # producer open the player. Short or slow answers stay buffered.
+                buffered_s = buffered_frames / pcm_rate
+                if (reply.compact and len(chunks) >= 3 and buffered_s >= 1.4
+                        and buffered_s >= 1.6 * (now - started)):
+                    publish(b"".join(chunks), pcm_rate)
+                    chunks.clear()
+                    released = True
+
             try:
                 with redirect_stdout(sys.stderr):
                     synthesize(voice_dir, "ja", [(asset, text)], resident=resident,
-                               publish_chunk=lambda pcm, source_rate: chunks.append((pcm, source_rate)),
-                               streaming_interval=0.24)
+                               publish_chunk=collect,
+                               streaming_interval=0.48 if reply.compact else 0.24)
             finally:
                 for suffix in (".wav", ".lock"):
                     (voice_dir / "ja" / (asset + suffix)).unlink(missing_ok=True)
-            if not chunks:
+            if source_rate is None:
                 raise RuntimeError("日语回答未生成可播放的音频。")
-            source_rate = chunks[0][1]
-            if any(rate != source_rate for _, rate in chunks):
-                raise RuntimeError("日语回答的采样率不一致。")
-            return b"".join(pcm for pcm, _ in chunks), source_rate
+            panel.update(fields={"tts_render_done_ms": now_ms(), "tts_early_playback": released})
+            if chunks:
+                publish(b"".join(chunks), source_rate)
 
         def publish(pcm, source_rate):
             nonlocal stream, control, reader
+            if ended.is_set():
+                finish()
+                raise RuntimeError("问答语音流提前结束。")
             if stream is None:
                 panel.update(fields={"pcm_ms": now_ms()})
                 stream, control = resources.enter_context(headset_stream(client, device, rate, context))
@@ -370,14 +453,13 @@ def play_reply(panel, reply, voice_dir, resident, client, context, device, rate,
                 if not answer and not re.search(r"[ぁ-ヿ]", phrase) and len(phrase.strip("「」。！？")) > 8:
                     raise RuntimeError("8B 没有给出可确认的日语回答。")
                 if not answer:
-                    panel.update("synthesizing", fields={"first_phrase_ms": now_ms()})
-                pcm, source_rate = prepare_audio(phrase)
-                if ended.is_set():
-                    finish()
-                    raise RuntimeError("问答语音流提前结束。")
-                publish(pcm, source_rate)
+                    panel.update("synthesizing", fields={"first_phrase_ms": now_ms(),
+                                                         "japanese_ready_ms": reply.japanese_ready_ms})
+                send_audio(phrase)
                 answer += phrase
                 panel.update(fields={"answer_ja": answer})
+                if reply.overlap_subtitles:
+                    break
                 phrase_deadline = time.monotonic() + 35
             if not answer:
                 raise RuntimeError("8B 未生成可播放的日语回答。")
@@ -392,6 +474,12 @@ def play_reply(panel, reply, voice_dir, resident, client, context, device, rate,
             if not completed or completed["sent_frames"] != completed["input_frames"]:
                 raise RuntimeError("输出设备没有完整播放。")
             panel.update(fields={"playback": completed})
+            if reply.overlap_subtitles:
+                result = reply.phrases.get(timeout=35)
+                if isinstance(result, Exception):
+                    panel.update(fields={"subtitle_error": str(result)})
+            if reply.compact:
+                panel.update(fields={"subtitle_ready_ms": reply.subtitle_ready_ms})
             return answer
         finally:
             reply.cancelled.set()
@@ -452,6 +540,32 @@ def cockpit_gear_control(client, query_kind):
 def spoken_question(text):
     _, rest = WAKE_NAMES.preview_match(text)
     return rest or text
+
+
+DRIVER_IDENTITY_LINES = {
+    "friend": ("君は私のドライバーで、相棒だ、ハヤト。",
+               "隼人，你是我的车手，也是我的搭档。"),
+    "correction": ("言い方を間違えた。私が話していたハヤトは、目の前の君だ。",
+                   "是我刚才说错了。我说的隼人，就是眼前的你。"),
+    "identity": ("君はハヤト。私のドライバーだ。",
+                 "你是隼人，我的车手。"),
+    "followup": ("君がハヤトだと分かっている。さっき君を他人のように呼んだのは私の間違いだ。",
+                 "我知道你就是隼人。刚才把你说成别人，是我说错了。"),
+}
+
+
+def driver_identity_reply(question, previous_question=""):
+    compact = re.sub(r"[\s，。！？、,.!?]", "", spoken_question(question))
+    if re.fullmatch(r"(?:那|所以)?我是谁[呀啊呢吗]?", compact):
+        return DRIVER_IDENTITY_LINES["identity"]
+    if re.fullmatch(r"你(?:有(?:没有|什么|没有什么)|有没有有什么)朋友[呀啊吗呢]?", compact):
+        return DRIVER_IDENTITY_LINES["friend"]
+    if re.fullmatch(r"(?:他|隼人)不就是我吗(?:你为什么分不出来我)?|我就是隼人[呀啊]?", compact):
+        return DRIVER_IDENTITY_LINES["correction"]
+    if re.search(r"我是谁|他不就是我|我就是隼人|分不出", previous_question) and re.fullmatch(
+            r"(?:那)?你(?:觉得|为什么|还|还是)?(?:分不出来我|分不出我|认不出我)[吗呀啊]?", compact):
+        return DRIVER_IDENTITY_LINES["followup"]
+    return None
 
 
 def cockpit_position_intent(text):
@@ -727,6 +841,10 @@ def run(directory, helpers, panel):
         def prepare_reply(question, facts, profile, context):
             if calling_asurada(question):
                 return Reply(spoken=("聞いているぞ、ハヤト。", "我在听，隼人。")), (), last_fiction
+            previous = history[-1][0][0]["content"] if history else ""
+            identity = driver_identity_reply(question, previous)
+            if identity:
+                return Reply(spoken=identity), (), ()
             if asks_about_radio(question, context["recent"]):
                 return race_followup(instructions(facts, profile), question, context), (), ()
             fiction, world_note, world_lines = narrative_context(question, last_fiction)
@@ -747,6 +865,10 @@ def run(directory, helpers, panel):
             if not world_note and not topics and history and re.fullmatch(r"(那|那么)?(上次|以前|上回|后来|然后)(呢|怎么样|怎么了)?[？?。]?", question):
                 topics = history[-1][2]
             lines = world_lines or recall_lines(profile, topics)
+            if os.getenv("ASURADA_COMPACT_CHAT", "1") == "1" and not any((lines, topics, world_note, fiction)):
+                previous = history[-1][0][0]["content"] if history else ""
+                if not _RACE_CHAT.search(question) and not _RACE_CHAT.search(previous):
+                    return Reply(compact_chat_messages(question, history, profile), compact=True), (), ()
             instruction = instructions(facts, profile)
             if context["recent"]:
                 instruction += "\n" + radio_instruction(question, context["recent"])
@@ -812,18 +934,19 @@ def run(directory, helpers, panel):
             confirms_wing = re.fullmatch(r"(?:(?:是的?|对的?)){1,3}(?:前翼)?|前翼", compact)
             asks_wing_status = bool(re.fullmatch(r"(?:为什么|怎么了|出了什么问题吗|为什么出了什么问题吗|为什么查不到)", compact))
             attack_query = bool(_ATTACK_QUESTION.search(spoken_question(raw)))
+            previous_question = history[-1][0][0]["content"] if history else ""
+            identity_query = driver_identity_reply(raw, previous_question)
             fixed_spoken = None
             if tyre_kind:
                 fixed_spoken = cockpit_tyre_answer(client, tyre_kind)
             elif unclear_switch(raw):
                 fixed_spoken = ("指示を確認できなかった。ギア案内のオンかオフか、もう一度言ってくれ。",
                                 "请再说一次，打开还是关闭档位建议。")
-            protected_query = (wing_intent or attack_query or (confirms_wing and wing_confirmation_scope is not None)
+            protected_query = (wing_intent or attack_query or identity_query or (confirms_wing and wing_confirmation_scope is not None)
                                or (asks_wing_status and wing_status_scope is not None))
             position_query = not (fixed_spoken or protected_query) and cockpit_position_intent(raw)
             explicit_sides = cockpit_rival_intent(raw) if not (fixed_spoken or protected_query or position_query) else ()
             sides = explicit_sides or (cockpit_rival_intent(raw, rival_focus) if rival_focus else ())
-            previous_question = history[-1][0][0]["content"] if history else ""
             decision = Decision(raw, status="live_telemetry") if sides or position_query or protected_query else resolve_person(
                 result, pending, previous_question)
             question, pending = decision.question, decision.pending

@@ -1,4 +1,8 @@
 from dataclasses import replace
+from contextlib import contextmanager
+import json
+import queue
+import threading
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -11,6 +15,72 @@ from phase3_voice_corner_gear_assist_regression import _make_state
 
 def heard(primary, *alternatives):
     return {"transcript_text": primary, "candidates": [{"text": text} for text in alternatives]}
+
+
+def test_compact_conversation_keeps_history_and_finishes_text_before_synthesis():
+    history = [([{"role": "user", "content": "你在想什么"},
+                 {"role": "assistant", "content": "次の走りを考えている。"}], None, (), ())]
+    messages = cockpit_qa.compact_chat_messages("为什么？", history, {})
+    assert [message["content"] for message in messages[-3:]] == [
+        "你在想什么", "次の走りを考えている。", "为什么？"]
+    phrases = queue.Queue()
+    captions = []
+    japanese_ready = []
+
+    @contextmanager
+    def chat(*args, **kwargs):
+        def events():
+            yield json.dumps({"message": {"content": '{"ja":"君の判断を知りたい。'}})
+            assert phrases.empty()
+            yield json.dumps({"message": {"content": '一緒に走るためだ。"'}})
+            assert phrases.empty()
+            assert japanese_ready == [True]
+            yield json.dumps({"message": {"content": ',"zh":"为了配合，我想了解你的判断。"}'}, "done": True})
+        yield events()
+
+    with patch.object(cockpit_qa, "chat", chat):
+        cockpit_qa.stream_reply(messages, phrases, captions.append, threading.Event(), None, (), compact=True,
+                                 japanese_ready=lambda: japanese_ready.append(True))
+    assert phrases.get_nowait() == "君の判断を知りたい。一緒に走るためだ。"
+    assert phrases.empty()
+    assert captions[-1] == "为了配合，我想了解你的判断。"
+
+
+def test_subtitle_overlap_releases_japanese_once_and_keeps_partial_caption_hidden():
+    phrases = queue.Queue()
+    captions = []
+
+    @contextmanager
+    def chat(*args, **kwargs):
+        def events():
+            yield json.dumps({"message": {"content": '{"ja":"君の話を聞こう。'}})
+            assert phrases.empty()
+            yield json.dumps({"message": {"content": '","zh":"我听'}})
+            assert phrases.get_nowait() == "君の話を聞こう。"
+            assert captions == []
+            yield json.dumps({"message": {"content": '你说。"}'}, "done": True})
+        yield events()
+
+    with patch.object(cockpit_qa, "chat", chat):
+        cockpit_qa.stream_reply([], phrases, captions.append, threading.Event(), None, (),
+                                 compact=True, overlap_subtitles=True)
+    assert phrases.empty()
+    assert captions == ["我听你说。"]
+
+
+def test_driver_identity_correction_follows_the_active_conversation():
+    turns = [
+        ("你有没有什么朋友啊", "friend"),
+        ("他不就是我吗你为什么分不出来我", "correction"),
+        ("那我是谁", "identity"),
+        ("那你觉得分不出来我", "followup"),
+    ]
+    previous = ""
+    for question, kind in turns:
+        assert cockpit_qa.driver_identity_reply(question, previous) == cockpit_qa.DRIVER_IDENTITY_LINES[kind]
+        previous = question
+    assert cockpit_qa.driver_identity_reply("那你觉得分不出来我", "左前翼伤多少") is None
+    assert cockpit_qa.driver_identity_reply("阿斯拉达，你是谁？") is None
 
 
 def test_spa_wing_homophones_require_agreeing_asr_and_live_damage():
