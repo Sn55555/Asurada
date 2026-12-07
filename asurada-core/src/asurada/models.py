@@ -28,7 +28,7 @@ class DriverState:
     lap: int
     gap_ahead_s: float | None
     gap_behind_s: float | None
-    fuel_laps_remaining: float
+    fuel_laps_remaining: float | None
     ers_pct: float
     drs_available: bool
     tyre: TyreState
@@ -136,6 +136,7 @@ class ContextProfile:
     input_quality: dict[str, Any] = field(default_factory=dict)
     gap_closing_rate_behind: float | None = None
     next_two_segments: str = ""
+    gap_closing_rate_ahead: float | None = None
 
 
 @dataclass

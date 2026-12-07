@@ -1,0 +1,9 @@
+{
+  "base": "Qwen/Qwen3-TTS-12Hz-0.6B-Base",
+  "python": "python",
+  "ja": {
+    "adapter": "ja.safetensors",
+    "prompt": "ja-prompt.wav",
+    "transcript": "確かにボディの大部分は破損しているが私の回路は正常だ"
+  }
+}

@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from .packet_freshness import PacketFreshness, CACHE_POLICIES
 from .raw_projection import project_raw
+from .vehicle_contact import collision_pair, racing_car_clearance
 from .packet_epoch import PacketEpoch
 from .frame_counter import older
+from .fuel_consumption import FuelConsumption, fuel_number
 from .long_horizon_shared import ACTUAL_COMPOUNDS
 from .input_quality import marshal_zone_flag, packet_inputs
 from collections import OrderedDict, deque
@@ -24,6 +26,7 @@ WEATHER_NAMES = {
     5: "Storm",
 }
 
+from .drs_open_radio import DrsOpenRadio
 from .race_control import SAFETY_CAR_NAMES, decode_race_control
 
 SESSION_TYPE_NAMES = {
@@ -74,6 +77,33 @@ PIT_STATUS_NAMES = {
 }
 
 
+def _next_rain_sample(session, session_type):
+    samples = [(sample["time_offset_minutes"], sample.get("rain_percentage"), sample.get("weather"))
+               for sample in session.get("weather_forecast_samples", ())
+               if sample.get("session_type") == session_type
+               and type(sample.get("time_offset_minutes")) is int
+               and 0 < sample["time_offset_minutes"] <= 10]
+    return min(samples, key=lambda sample: sample[0], default=None)
+
+
+def _prior_sector_one_mean(history, car_index, current_lap):
+    if history.get("car_index") != car_index or type(current_lap) is not int:
+        return None
+    times = []
+    for lap in history.get("lap_history_data", ()):
+        if not isinstance(lap, dict):
+            continue
+        number, flags = lap.get("lap"), lap.get("lap_valid_bit_flags")
+        minutes, part = lap.get("sector1_time_minutes"), lap.get("sector1_time_ms_part")
+        if (not all(type(value) is int for value in (number, flags, minutes, part))
+                or not 1 < number < current_lap or not flags & 2):
+            continue
+        elapsed = minutes * 60_000 + part
+        if elapsed > 0:
+            times.append(elapsed)
+    return sum(times) / len(times) if len(times) >= 2 else None
+
+
 @dataclass
 class FrameBundle:
     """Packets that belong to the same session_uid + frame_identifier."""
@@ -81,6 +111,7 @@ class FrameBundle:
     session_uid: str
     frame_identifier: int
     packets: dict[str, dict[str, Any]] = field(default_factory=dict)
+    boost_observed: bool = False
 
 
 class CaptureSnapshotAssembler:
@@ -97,6 +128,9 @@ class CaptureSnapshotAssembler:
         self.latest_session_by_uid: dict[str, dict[str, Any]] = {}
         self.latest_session_header_by_uid: dict[str, dict[str, Any]] = {}
         self.overtakes_by_uid = {}
+        self.collisions_by_uid = {}
+        self.boost_radio = {}
+        self.tv_vehicle_history = {}
         self.latest_event_by_uid: dict[str, dict[str, Any]] = {}
         self.latest_participants_by_uid: dict[str, dict[str, Any]] = {}
         self.latest_lobby_info_by_uid: dict[str, dict[str, Any]] = {}
@@ -106,7 +140,7 @@ class CaptureSnapshotAssembler:
         self.latest_session_history_by_uid: dict[str, dict[str, Any]] = {}
         self.latest_final_classification_by_uid: dict[str, dict[str, Any]] = {}
         self.latest_lap_positions_by_uid: dict[str, dict[str, Any]] = {}
-        self.session_start_fuel_by_uid: dict[str, float] = {}
+        self.fuel_history_by_uid: dict[str, tuple[int, FuelConsumption]] = {}
         self.frames: dict[tuple[str, int], FrameBundle] = {}
         self.cache_freshness = PacketFreshness()
         self.cache_quality_by_uid = {}
@@ -114,14 +148,38 @@ class CaptureSnapshotAssembler:
         self.packet_epochs = OrderedDict()
         self.epoch_rejections = 0
 
+    def _tv_vehicle_edges(self, uid, at, *, engine, body, terminal, rain, unpaved=None):
+        """A new hazard needs an observed false-to-true transition in continuous game time."""
+        if type(at) not in (int, float):
+            return {}
+        current = dict(engine=engine, body=body, terminal=terminal, rain=rain, unpaved=unpaved)
+        last, previous, pending = self.tv_vehicle_history.get(uid, (None, {}, {}))
+        if last is None or not 0 <= at - last <= 2:
+            previous, pending = {}, {}
+        active = {}
+        for key, value in current.items():
+            if value is not True:
+                pending.pop(key, None)
+                continue
+            if previous.get(key) is False:
+                pending[key] = at
+            since = pending.get(key)
+            if since is not None and .2 <= at - since and (key == "unpaved" or at - since <= 12):
+                active[key] = since
+        self.tv_vehicle_history[uid] = at, current, pending
+        return active
+
     def _clear_uid(self, uid):
         for attribute, _ in CACHE_POLICIES.values():
             getattr(self, attribute).pop(uid, None)
         for kind in ("TyreSets", "SessionHistory"):
             self.player_packet_frames.pop((uid, kind), None)
         self.overtakes_by_uid.pop(uid, None)
+        self.collisions_by_uid.pop(uid, None)
+        self.boost_radio.pop(uid, None)
+        self.tv_vehicle_history.pop(uid, None)
         self.latest_session_header_by_uid.pop(uid, None)
-        self.session_start_fuel_by_uid.pop(uid, None)
+        self.fuel_history_by_uid.pop(uid, None)
         self.cache_quality_by_uid.pop(uid, None)
         self._last_received_by_uid.pop(uid, None)
         self.cache_freshness.observed = {key: value for key, value in self.cache_freshness.observed.items() if key[0] != uid}
@@ -202,6 +260,14 @@ class CaptureSnapshotAssembler:
             return None
         if envelope.kind == "Event":
             self.latest_event_by_uid[session_uid] = body
+            if body.get("event_code") == "COLL":
+                rival = collision_pair(body.get("event_detail"), header.get("player_car_index"))
+                frame = header.get("overall_frame_identifier")
+                if rival is not None and type(frame) is int:
+                    collisions = self.collisions_by_uid.setdefault(session_uid, deque(maxlen=16))
+                    identity = f"COLL:{frame}:{rival}"
+                    if not any(event["event_id"] == identity for event in collisions):
+                        collisions.append(dict(event_id=identity, received_ms=received, rival=rival))
             if body.get("event_code") == "OVTK":
                 detail = body.get("event_detail") or {}
                 at_s = header.get("session_time_s")
@@ -224,6 +290,12 @@ class CaptureSnapshotAssembler:
         )
         bundle.packets[envelope.kind] = {"header": header, "body": body}
 
+        if not bundle.boost_observed and {"CarStatus", "LapData", "CarTelemetry"} <= bundle.packets.keys():
+            if session_uid not in self.boost_radio:
+                self.boost_radio[session_uid] = DrsOpenRadio()
+            self.boost_radio[session_uid].observe(bundle.packets, self.latest_session_by_uid.get(session_uid, {}))
+            bundle.boost_observed = True
+
         if session_uid not in self.latest_session_by_uid or not self.REQUIRED_FRAME_PACKETS.issubset(bundle.packets):
             self._prune_old_frames(session_uid=session_uid, newest_frame_identifier=int(frame_identifier))
             return None
@@ -233,6 +305,9 @@ class CaptureSnapshotAssembler:
 
         self.cache_quality_by_uid[session_uid] = self.cache_freshness.expire(self, session_uid, header)
         snapshot = self._normalize_snapshot(bundle)
+        cue = self.boost_radio[session_uid].take(snapshot["raw"]["session_time_s"])
+        if cue:
+            snapshot["raw"]["drs_open_cue"] = cue
         del self.frames[bundle_key]
         self._prune_old_frames(session_uid=session_uid, newest_frame_identifier=int(frame_identifier))
         return snapshot
@@ -297,16 +372,24 @@ class CaptureSnapshotAssembler:
         ers_pct = min(max(ers_store_energy / 4_000_000.0 * 100.0, 0.0), 100.0)
         tyres_age_laps = int(status.get("tyres_age_laps", 0))
         tyre_wear_pct = round(sum(float(item) for item in damage.get("tyres_wear_pct", [0.0] * 4)) / 4.0, 2)
-        fuel_in_tank = float(status.get("fuel_in_tank", 0.0))
-        raw_fuel_laps_remaining = float(status.get("fuel_remaining_laps", 0.0))
-        derived_fuel_laps_remaining, fuel_laps_remaining_source = self._derive_fuel_laps_remaining(
-            session_uid=bundle.session_uid,
-            lap_number=int(lap.get("current_lap_num", 0)),
-            total_distance_m=float(lap.get("total_distance_m", 0.0)),
-            lap_distance_m=lap_distance_m,
-            track_length_m=track_length_m,
-            fuel_in_tank=fuel_in_tank,
-            raw_fuel_laps_remaining=raw_fuel_laps_remaining,
+        player_index = base_header.get("player_car_index")
+        status_header = bundle.packets["CarStatus"]["header"]
+        same_player_frame = (type(player_index) is int and 0 <= player_index < 22
+                             and status_header.get("player_car_index") == player_index
+                             and type(lap_frame) is int and status_header.get("overall_frame_identifier") == lap_frame)
+        fuel_status = status if same_player_frame else {}
+        fuel_in_tank = fuel_number(fuel_status.get("fuel_in_tank"), minimum=0)
+        raw_fuel_laps_remaining = fuel_number(fuel_status.get("fuel_remaining_laps"))
+        history = self.fuel_history_by_uid.get(bundle.session_uid)
+        if history is None or history[0] != player_index:
+            history = (player_index, FuelConsumption())
+            self.fuel_history_by_uid[bundle.session_uid] = history
+        fuel_lap_distance_m = fuel_number(lap.get("lap_distance_m"))
+        derived_fuel_laps_remaining, recent_fuel_kg_per_lap = history[1].observe(
+            frame=lap_frame, lap=lap.get("current_lap_num"), position=fuel_lap_distance_m,
+            distance=lap.get("total_distance_m"), length=track_length_m, kg=fuel_in_tank,
+            clean=(pit_status_code == 0 and session.get("safety_car_status") == 0
+                   and not lap.get("current_lap_invalid")),
         )
         damage_cars = damage.get("all_cars", [])
         tags = self._build_status_tags(
@@ -334,6 +417,22 @@ class CaptureSnapshotAssembler:
             player_total_distance_m=float(lap.get("total_distance_m", 0.0)),
             session_type_code=session_type_code,
         )
+        rain_sample = _next_rain_sample(session, session_type_code)
+        engine_damage = damage.get("engine_damage_pct")
+        body_damage = [damage.get(key) for key in ("front_left_wing_damage_pct", "front_right_wing_damage_pct",
+                       "rear_wing_damage_pct", "floor_damage_pct", "diffuser_damage_pct", "sidepod_damage_pct")]
+        critical_parts = None if not all(type(v) is int for v in body_damage) else sum(v >= 50 for v in body_damage) >= 4
+        wet_forecast = None if (not rain_sample or type(rain_sample[1]) is not int) else (
+            rain_sample[1] >= 60 and rain_sample[2] in (3, 4, 5) and session.get("weather") in (0, 1, 2))
+        surfaces = telemetry.get("surface_type")
+        unpaved = None
+        if isinstance(surfaces, (list, tuple)) and len(surfaces) == 4 and all(type(v) is int and 0 <= v <= 11 for v in surfaces):
+            unpaved = all(v in (4, 6, 7) for v in surfaces)  # gravel, sand, grass
+        vehicle_edges = self._tv_vehicle_edges(bundle.session_uid, base_header.get("session_time_s"),
+            engine=None if type(engine_damage) is not int else engine_damage >= 60,
+            body=critical_parts, rain=wet_forecast, unpaved=unpaved,
+            terminal=lap.get("result_status") in (4, 7) and
+                     (damage.get("engine_blown") is True or damage.get("engine_seized") is True))
         forecast_cars = {int(base_header.get("player_car_index", 0)), *(car["car_index"] for car in rivals)}
         front_rival = next((item for item in rivals if int(item.get("position", 0)) == position - 1), None)
         rear_rival = next((item for item in rivals if int(item.get("position", 0)) == position + 1), None)
@@ -348,6 +447,8 @@ class CaptureSnapshotAssembler:
         gap_ahead_s = player_gap_meta.get("official_gap_ahead_s")
         gap_behind_s = player_gap_meta.get("official_gap_behind_s")
 
+        nearest, complete_grid = racing_car_clearance(motion, lap, base_header.get("player_car_index"))
+        zones = session.get("marshal_zones") or ()
         return {
             "session_uid": str(base_header.get("session_uid", session_header.get("session_uid", "unknown"))),
             "session_epoch": self.packet_epochs[bundle.session_uid].epoch,
@@ -447,6 +548,14 @@ class CaptureSnapshotAssembler:
                 ),
                 "current_lap_time_ms": int(lap.get("current_lap_time_ms", 0)),
                 "last_lap_time_ms": int(lap.get("last_lap_time_ms", 0)),
+                "speed_trap_fastest_speed_kph": lap.get("speed_trap_fastest_speed_kph"),
+                "tv_rain_next_10m": rain_sample,
+                "air_temperature_c": session.get("air_temperature_c"),
+                "tv_vehicle_edges": vehicle_edges,
+                "anti_lock_brakes": status.get("anti_lock_brakes"),
+                "tv_sector1_mean_ms": _prior_sector_one_mean(
+                    session_history, base_header.get("player_car_index"), lap.get("current_lap_num"),
+                ),
                 "sector1_time_ms": int(lap.get("sector1_time_ms", 0)),
                 "sector2_time_ms": int(lap.get("sector2_time_ms", 0)),
                 "delta_to_car_in_front_minutes": int(lap.get("delta_to_car_in_front_minutes", 0)),
@@ -486,6 +595,7 @@ class CaptureSnapshotAssembler:
                 ],
                 "sector": int(lap.get("sector", 0)),
                 "pit_status_code": pit_status_code,
+                "pit_speed_limit_kph": session.get("pit_speed_limit_kph"),
                 "pit_status": pit_status_name,
                 "num_pit_stops": int(lap.get("num_pit_stops", 0)),
                 "total_warnings": int(lap.get("total_warnings", 0)),
@@ -506,10 +616,16 @@ class CaptureSnapshotAssembler:
                 "gear": int(telemetry.get("gear", 0)),
                 "rpm": int(telemetry.get("engine_rpm", 0)),
                 "fuel_in_tank": fuel_in_tank,
-                "fuel_capacity": float(status.get("fuel_capacity", 0.0)),
+                "fuel_capacity": fuel_number(fuel_status.get("fuel_capacity"), minimum=0),
+                "track_length_m": track_length_m,
+                "fuel_lap_distance_m": fuel_lap_distance_m,
                 "raw_fuel_laps_remaining": raw_fuel_laps_remaining,
                 "derived_fuel_laps_remaining": derived_fuel_laps_remaining,
-                "fuel_laps_remaining_source": fuel_laps_remaining_source,
+                "fuel_laps_remaining_source": ("derived_from_sample_consumption"
+                                              if derived_fuel_laps_remaining is not None else "unavailable"),
+                "recent_fuel_kg_per_lap": recent_fuel_kg_per_lap,
+                "recent_fuel_endurance_laps": (fuel_in_tank / recent_fuel_kg_per_lap
+                                               if recent_fuel_kg_per_lap is not None else None),
                 "forecast_lap_times": {
                     str(c["car_index"]): {key: c.get(key) for key in (
                         "current_lap_num", "current_lap_invalid", "sector",
@@ -524,6 +640,10 @@ class CaptureSnapshotAssembler:
                 },
                 "forecast_drs_allowed": status.get("drs_allowed"),
                 "drs_open": telemetry.get("drs"),
+                "rival_drs_open": {str(c["car_index"]): c["drs"] for c in telemetry.get("all_cars", ())
+                                   if c.get("car_index") in forecast_cars and type(c.get("drs")) is bool},
+                "rival_drs_fault": {str(c["car_index"]): c["drs_fault"] for c in damage.get("all_cars", ())
+                                    if c.get("car_index") in forecast_cars and type(c.get("drs_fault")) is bool},
                 "drs_activation_distance_m": status.get("drs_activation_distance"),
                 "forecast_actual_compounds": {
                     str(c["car_index"]): c["actual_tyre_compound"] for c in status.get("all_cars", ())
@@ -532,7 +652,7 @@ class CaptureSnapshotAssembler:
                 "forecast_tyre_ages": {str(c["car_index"]): c["tyres_age_laps"] for c in status.get("all_cars", ())
                                       if c.get("car_index") in forecast_cars and "tyres_age_laps" in c},
                 "ers_store_energy": ers_store_energy,
-                "ers_deploy_mode": int(status.get("ers_deploy_mode", 0)),
+                "ers_deploy_mode": status.get("ers_deploy_mode"),
                 "tyres_wear_pct": list(damage.get("tyres_wear_pct", [])),
                 "tyres_damage_pct": list(damage.get("tyres_damage_pct", [])),
                 "tyre_blisters_pct": list(damage.get("tyre_blisters_pct", [])),
@@ -562,6 +682,8 @@ class CaptureSnapshotAssembler:
                 "gearbox_damage_pct": int(damage.get("gearbox_damage_pct", 0)),
                 "engine_damage_pct": int(damage.get("engine_damage_pct", 0)),
                 "engine_components_damage_pct": dict(damage.get("engine_components_damage_pct", {})),
+                "drs_fault": damage.get("drs_fault"),
+                "ers_fault": damage.get("ers_fault"),
                 "engine_blown": bool(damage.get("engine_blown", False)),
                 "engine_seized": bool(damage.get("engine_seized", False)),
                 "g_force_lateral": g_lat,
@@ -610,6 +732,13 @@ class CaptureSnapshotAssembler:
                 "current_lap_invalid": bool(lap.get("current_lap_invalid", False)),
                 "time_trial_personal_best_car_idx": int(lap.get("time_trial_personal_best_car_idx", 255)),
                 "time_trial_rival_car_idx": int(lap.get("time_trial_rival_car_idx", 255)),
+                "wheel_surface_type": telemetry.get("surface_type"),
+                "closest_other_car_m": nearest,
+                "tv_complete_grid_proximity": complete_grid,
+                "tv_course_green": bool(zones) and all(z.get("zone_flag") in (0, 1) for z in zones),
+                "wheel_surface_types": telemetry.get("surface_type"),
+                "recent_player_collisions": [event for event in self.collisions_by_uid.get(bundle.session_uid, ())
+                    if 0 <= base_header.get("received_at_ms", 0) - event["received_ms"] <= 1500],
                 "recent_overtakes": [event for event in self.overtakes_by_uid.get(bundle.session_uid, ())
                                      if 0 <= base_header.get("session_time_s", 0) - event["at_s"] <= 4],
                 "event_code": self.latest_event_by_uid.get(bundle.session_uid, {}).get("event_code"),
@@ -635,38 +764,6 @@ class CaptureSnapshotAssembler:
                 "auxiliary_packet_15": lap_positions,
             }),
         }
-
-    def _derive_fuel_laps_remaining(
-        self,
-        session_uid: str,
-        lap_number: int,
-        total_distance_m: float,
-        lap_distance_m: float,
-        track_length_m: float,
-        fuel_in_tank: float,
-        raw_fuel_laps_remaining: float,
-    ) -> tuple[float, str]:
-        start_fuel = self.session_start_fuel_by_uid.get(session_uid)
-        if start_fuel is None or fuel_in_tank > start_fuel:
-            start_fuel = fuel_in_tank
-            self.session_start_fuel_by_uid[session_uid] = start_fuel
-
-        if track_length_m > 0.0 and total_distance_m > 0.0:
-            equivalent_laps = max(total_distance_m / track_length_m, 0.0)
-        elif track_length_m > 0.0:
-            equivalent_laps = max(float(max(lap_number - 1, 0)) + max(lap_distance_m, 0.0) / track_length_m, 0.0)
-        else:
-            equivalent_laps = 0.0
-
-        fuel_used = max(start_fuel - fuel_in_tank, 0.0)
-        if equivalent_laps < 0.05 or fuel_used < 0.05:
-            return raw_fuel_laps_remaining, "raw_protocol_fallback"
-
-        per_lap_consumption = fuel_used / equivalent_laps
-        if per_lap_consumption <= 0.0:
-            return raw_fuel_laps_remaining, "raw_protocol_fallback"
-
-        return fuel_in_tank / per_lap_consumption, "derived_from_sample_consumption"
 
     def _normalize_lap_distance(self, lap_distance_m: float, track_length_m: float) -> float:
         if track_length_m <= 0:
@@ -921,7 +1018,7 @@ class CaptureSnapshotAssembler:
                     "official_delta_to_race_leader_s": rival_delta_to_leader_s if timing_mainline_allowed else None,
                     "estimated_gap_ahead_s": estimated_gap_ahead_s,
                     "estimated_gap_behind_s": estimated_gap_behind_s,
-                    "fuel_laps_remaining": float(status_by_index.get(car_index, {}).get("fuel_remaining_laps", 0.0)),
+                    "fuel_laps_remaining": fuel_number(status_by_index.get(car_index, {}).get("fuel_remaining_laps")),
                     "ers_pct": self._ers_pct(status_by_index.get(car_index, {}).get("ers_store_energy", 0.0)),
                     "drs_available": bool(telemetry_by_index.get(car_index, {}).get("drs", False)),
                     "pit_status": self._pit_status_name(

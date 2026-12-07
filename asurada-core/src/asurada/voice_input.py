@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, replace
 import math
+import os
 from typing import Any
 import time
 from .task_runtime import TaskContext, TaskCancelled
@@ -14,6 +15,8 @@ from .capability_definitions import CAPABILITIES, CONTROL_QUERY_KINDS
 from .conversation_context import ConversationContext
 from .llm_explainer import (
     LlmExplainer,
+    NullLlmExplainerBackend,
+    OllamaLlmExplainerBackend,
     build_llm_explainer_request,
     llm_sidecar_enabled_from_env,
     llm_timeout_ms_from_env,
@@ -21,7 +24,9 @@ from .llm_explainer import (
 from .models import SessionState, StrategyMessage
 from .runtime_context import RuntimeContextDetector
 from .output import ConsoleVoiceOutput
-from .personality_dialogue import banter_requested
+from .output_contracts import strategy_speech_band
+from .ollama_race_brief import QUERIES as BRIEF_QUERIES
+from .personality_dialogue import banter_requested, tv_reply_id
 from .personality_runtime import personality_enabled
 from .driver_experience import radio_experience_command
 from .pit_feedback import pit_feedback_intent
@@ -92,6 +97,7 @@ class VoiceInputCoordinator:
         capability_registry: CapabilityRegistry | None = None,
         llm_explainer: LlmExplainer | None = None,
         enable_llm_sidecar: bool | None = None,
+        local_race_default: bool = False,
         llm_timeout_ms: int | None = None,
         review_service=None,
         race_radio: RaceRadio | None = None,
@@ -108,7 +114,16 @@ class VoiceInputCoordinator:
         self.enable_llm_sidecar = (
             llm_sidecar_enabled_from_env() if enable_llm_sidecar is None else enable_llm_sidecar
         )
-        self.llm_timeout_ms = llm_timeout_ms_from_env() if llm_timeout_ms is None else llm_timeout_ms
+        switch = os.getenv("ASURADA_LLM_SIDECAR_ENABLED")
+        may_select_local = (local_race_default and llm_explainer is None and enable_llm_sidecar is not False
+                            and (switch is None or self.enable_llm_sidecar))
+        if (may_select_local and not os.getenv("ASURADA_LLM_SIDECAR_BACKEND")
+                and isinstance(self.llm_explainer.backend, NullLlmExplainerBackend)):
+            self.llm_explainer = LlmExplainer(backend=OllamaLlmExplainerBackend())
+        self.local_race_default = (may_select_local and switch is None and not self.enable_llm_sidecar
+                                   and isinstance(self.llm_explainer.backend, OllamaLlmExplainerBackend))
+        default_timeout = 6500 if isinstance(self.llm_explainer.backend, OllamaLlmExplainerBackend) else 1800
+        self.llm_timeout_ms = llm_timeout_ms_from_env(default_timeout) if llm_timeout_ms is None else llm_timeout_ms
         self.review_service = review_service if review_service is not None else ReviewVoiceService.from_env()
 
     def process_completed_turn(
@@ -207,12 +222,19 @@ class VoiceInputCoordinator:
                 reason="pit_feedback_received" if accepted else record["reason"],
                 fast_intent=fast_intent.to_dict(), voice_turn=effective_turn.to_dict(),
                 wake_word=wake_word.to_dict(), output_debug={"pit_feedback": record})
-        if personality_enabled() and reply is not None and banter_requested(text):
+        # The ordinary mic window runs separately from the core. A personality
+        # snapshot lets it route a matching TV exchange to the shared owner even
+        # when the core's environment was not inherited by the mic process.
+        tv_from_live_core = (state.personality is not None and os.getenv("ASURADA_PERSONALITY_ENABLED") is None
+                             and tv_reply_id(text) is not None)
+        urgent = primary_message and strategy_speech_band(primary_message.code) >= 3
+        if not urgent and (personality_enabled() or tv_from_live_core) and reply is not None and banter_requested(text):
             debug = reply(state=state, text=text, request_id=turn.turn_id, render=render)
-            return VoiceInputProcessingResult(
-                status="processed", reason="personality_reply", fast_intent=fast_intent.to_dict(),
-                voice_turn=effective_turn.to_dict(), wake_word=wake_word.to_dict(), output_debug=debug,
-                delivery=delivery_receipt(debug, turn.turn_id))
+            if debug.get("tv_follow_up") != "no_pending_question":
+                return VoiceInputProcessingResult(
+                    status="processed", reason="personality_reply", fast_intent=fast_intent.to_dict(),
+                    voice_turn=effective_turn.to_dict(), wake_word=wake_word.to_dict(), output_debug=debug,
+                    delivery=delivery_receipt(debug, turn.turn_id))
         clean = text.strip().strip("。！？,.!?，").strip().lower()
         exact_command = (fast_intent.query_kind in CONTROL_QUERY_KINDS
                          and clean == fast_intent.matched_phrase)
@@ -242,7 +264,7 @@ class VoiceInputCoordinator:
                     and semantic_intent.query_kind not in {"stop", "cancel", "repeat_last"}
                     and not any(mark in clean for mark in "，,；;。")):
                 literal = True
-            if not literal:
+            if not literal and semantic_intent.reason != "reviewed_race_question":
                 heard = self.delivery_context.radio.values() if self.delivery_context.health == "current" else ()
                 interpretation = self.race_radio.interpret(text, state, self.conversation_context, heard, effective_turn, context)
                 if context:
@@ -414,7 +436,8 @@ class VoiceInputCoordinator:
                 llm_explainer={'request': None, 'result': analysis})
         if lane not in {"explainer", "companion"}:
             return bundle
-        if not self.enable_llm_sidecar:
+        if not (self.enable_llm_sidecar or (self.local_race_default and lane == "explainer"
+                                            and route_decision.query_kind in BRIEF_QUERIES)):
             if lane == "companion":
                 return replace(
                     bundle,
@@ -459,6 +482,11 @@ class VoiceInputCoordinator:
         )
         if response_override is None and lane == "companion":
             response_override = self._build_companion_fallback_override()
+        if response_override is None and route_decision.query_kind == "open_fallback":
+            query = dict(bundle.structured_query)
+            query["metadata"] = dict(query.get("metadata") or {},
+                                     explanation_failure=llm_result.fallback_reason or "insufficient_evidence")
+            bundle = replace(bundle, structured_query=query)
         return replace(
             bundle,
             response_override=response_override,

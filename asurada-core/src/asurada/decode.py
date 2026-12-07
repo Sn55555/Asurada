@@ -33,7 +33,7 @@ def _decode_driver(payload: dict) -> DriverState:
         gap_confidence_behind=_optional_str(payload.get("gap_confidence_behind")),
         estimated_gap_source=_optional_str(payload.get("estimated_gap_source")),
         estimated_gap_confidence=_optional_str(payload.get("estimated_gap_confidence")),
-        fuel_laps_remaining=float(payload["fuel_laps_remaining"]),
+        fuel_laps_remaining=_optional_float(payload.get("fuel_laps_remaining")),
         ers_pct=float(payload["ers_pct"]),
         drs_available=bool(payload["drs_available"]),
         pit_status=_optional_str(payload.get("pit_status")),

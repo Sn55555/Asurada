@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+import json
+import re
+
+from ..paths import RUNTIME_ROOT
+
 from ..race_control import race_control_active
 from ..pit_feedback import driver_profile_id
 from ..personality_pit_advice import tyre_observation
@@ -12,6 +17,35 @@ from ..response_composer import (
     render_conclusion_with_reason,
     render_summary_answer,
 )
+
+
+def pit_speed_question(text):
+    text = re.sub(r"[\s，。！？、,.!?]", "", text).removeprefix("阿斯拉达")
+    lane = r"(?:进(?:入)?|在)?(?:维修区(?:通道|里)?|维修通道|维修站通道)"
+    why = r"(?:为什么|为啥|为何)"
+    slow = r"(?:必须|还要|要|得)?(?:减速|限速|开慢点|开慢一点|慢下来)"
+    if re.fullmatch(rf"(?:{lane}{why}{slow}|{why}{lane}{slow})(?:呢|啊)?", text):
+        return "pit_speed_reason"
+    if re.fullmatch(rf"(?:这场|本场)?{lane}(?:的)?(?:限速(?:是)?多少|最高能(?:开|跑)多快)(?:公里|呢)?", text):
+        return "pit_speed_limit"
+    return None
+
+
+def pit_speed_words(limit, reason):
+    if type(limit) is not int or not 30 <= limit <= 120:
+        if reason:
+            return "维修区里有人作业，赛车经过时必须限速。", "ピットクルーの安全を守るため、ピットレーンでは速度が制限されている。"
+        return "还没有收到本场的维修区限速。", "このセッションのピットレーン制限速度はまだ届いていない。"
+    zh = f"本场维修区限速每小时 {limit} 公里。"
+    ja = f"このセッションのピットレーン制限速度は時速{limit}キロだ。"
+    if reason:
+        return "为了保护维修人员。" + zh, "ピットクルーの安全を守るためだ。" + ja
+    return zh, ja
+
+
+def _handle_pit_speed(*, state, query_kind, primary_message=None, schema_metadata=None):
+    zh, _ = pit_speed_words(state.raw.get("pit_speed_limit_kph"), query_kind == "pit_speed_reason")
+    return zh, "QUERY_" + query_kind.upper()
 
 
 def _handle_penalty_status(
@@ -36,6 +70,62 @@ def _handle_penalty_status(
         detail += " 下一次进站需要处理处罚。"
     return (render_summary_answer(detail), "QUERY_PENALTY_STATUS")
 
+
+
+def _recent_pit_plan(state):
+    # The receiver archives the actual planner output in the replay log.
+    # Only inspect the tail, including the previous file when rotation splits it.
+    def files():
+        yield RUNTIME_ROOT / "session_log.jsonl"
+        previous = max(RUNTIME_ROOT.glob("session_log.*.jsonl"), default=None)
+        if previous:
+            yield previous
+
+    for path in files():
+        try:
+            with path.open("rb") as stream:
+                end = stream.seek(0, 2)
+                start = max(0, end - 512 * 1024)
+                stream.seek(start)
+                if start:
+                    stream.readline()
+                lines = stream.read(end - stream.tell()).splitlines()
+        except FileNotFoundError:
+            continue
+        for line in reversed(lines):
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            age = state.source_timestamp_ms - row["source_timestamp_ms"]
+            if age < 0:
+                continue
+            if (age > 3000 or row.get("session_uid") != state.session_uid
+                    or row.get("session_epoch", 0) != state.session_epoch
+                    or row.get("lap_number") != state.lap_number or row.get("track") != state.track
+                    or row.get("raw", {}).get("num_pit_stops") != state.raw.get("num_pit_stops")):
+                return {}
+            return (row.get("debug") or {}).get("long_horizon_strategy") or {}
+    return {}
+
+
+def _handle_pit_timing(*, state, query_kind, primary_message=None, schema_metadata=None):
+    code = "QUERY_PIT_TIMING"
+    if state.raw.get("pit_status") in {"PITTING", "IN_PIT_AREA"}:
+        return "已经在进站流程中。", code
+    plan = _recent_pit_plan(state)
+    def valid(lap):
+        return type(lap) is int and 1 <= state.lap_number <= lap <= state.total_laps
+
+    target = plan.get("recommended_pit_lap")
+    start, end = plan.get("pit_window_start_lap"), plan.get("pit_window_end_lap")
+    parts = []
+    if plan.get("enabled") is True:
+        if valid(target):
+            parts.append("建议本圈进站。" if target == state.lap_number else f"建议第{target}圈进站。")
+        if type(start) is int and valid(end) and 1 <= start <= end:
+            parts.append(f"进站窗口是第{max(start, state.lap_number)}到第{end}圈。")
+    return "".join(parts) or "当前策略还没有可用的进站圈或窗口。", code
 
 
 def _handle_pit_status(

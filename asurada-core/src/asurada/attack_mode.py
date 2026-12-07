@@ -92,8 +92,12 @@ class AttackModeController:
         self._load_state()
         return self._state.to_dict()
 
-    def manages_opportunities(self, *, automatic: bool, live_decision: bool) -> bool:
-        return automatic or (live_decision and self._state.mode == "on")
+    @staticmethod
+    def manages_opportunities(state, decision) -> bool:
+        # Pre-selection captures can still carry a timed forecast or race telemetry.
+        return (decision.record is not None or "attack_selection" in decision.debug
+                or "attack_forecast" in decision.debug
+                or state.raw.get("session_time_s") is not None and state.raw.get("result_status") is not None)
 
     def on_started(self, job):
         self.opportunities.on_started(job)
@@ -208,21 +212,21 @@ class AttackModeController:
         commit_method: str,
     ) -> str:
         if "unstable" in set(state.player.status_tags):
-            return "当前车辆姿态还不够稳，强行上会把出口和后续节奏一起丢掉。"
+            return "车身姿态不稳。"
         gap = state.player.gap_ahead_s
         if gap is None:
-            return "前车时差当前不够可靠，先不做低把握度尝试。"
+            return "前车时差尚未确认。"
         if gap > 1.0:
-            return f"前车差距还有 {gap:.1f} 秒，还没进入高质量进攻窗口。"
+            return f"前车差距还有 {gap:.1f} 秒，还没到进攻距离。"
         if not state.player.drs_available and setup_method == "drs_tow":
-            return "当前主要还是 DRS/尾流铺垫，但现在没有 DRS，兑现条件不够。"
+            return "现在不能使用 DRS。"
         if commit_method == "none" and setup_method != "none":
-            return f"当前更像 {attack_method_label(setup_method)} 的铺垫，还没到直接兑现窗口。"
+            return f"先准备{attack_method_label(setup_method)}，等待进攻时机。"
         if primary_code == "DEFEND_WINDOW":
-            return "后车压力更高，贸然进攻会把当前位置暴露出去。"
+            return "后车正在施压。先守住位置。"
         if commit_method != "none":
             return f"当前最像 {attack_method_label(commit_method)}，但执行条件还没完整。"
-        return "当前进攻收益还不够高，先把窗口继续铺出来。"
+        return "进攻时机未到。"
 
     def _key(self, *, lap_number: int, track_segment: str, reminder_type: str, method: str) -> str:
         return f"{lap_number}:{track_segment}:{reminder_type}:{method}"

@@ -24,7 +24,7 @@ class Radio:
         self.clock += 1
         s = _state(gap_ahead=gap, drs_available=True)
         s.track = "Jeddah"
-        s.player.lap_distance_m = 3300 + 60 * t
+        s.player.lap_distance_m = (3300 if self.defence else 3400) + 60 * t
         s.player.pit_status = "NONE"
         s.player.gap_behind_s = 3.0
         s.player.gap_confidence_ahead = "high" if gap is not None else None
@@ -41,6 +41,8 @@ class Radio:
             marshal_zone_flag=3 if yellow else 1,
             wing_damage_pct={"front_left": damage, "front_right": 0},
         )
+        if not self.defence:
+            s.raw.update(drs_open=False, forecast_drs_allowed=True)
         d = _decision(code=primary, detail=primary, setup_method="none", commit_method="none")
         if primary == "FRONT_WING_DAMAGE":
             d.messages[0].title = "左前翼受损"
@@ -55,6 +57,7 @@ class Radio:
                 gate_m=4230.0,
                 gate_lap=s.player.lap,
                 length_m=6174.0,
+                straight_m=855.0,
                 remaining_m=4230.0 - s.player.lap_distance_m,
                 gap_s=gap,
                 trend_s_per_s=gap / 4.4 if gap else 0,
@@ -346,22 +349,17 @@ def test_mapped_defence_at_inclusive_4_5_second_boundary():
         assert at_boundary(start, 76.0001) is None
 
 
-def test_battle_line_uses_current_opponent_and_time_to_contact():
+def test_personality_cannot_reinterpret_a_tactical_forecast():
     from asurada.battle_speech import battle_line
 
     state = _state(gap_ahead=.2, drs_available=True)
-    state.raw.update(session_time_s=42., world_forward_dir={"x": 1, "z": 0})
-    state.player.world_position_x, state.player.world_position_z = 500, 100
-    rival = replace(state.player, car_index=8, position=1, name="斯特罗尔", speed_kph=275.)
-    state.rivals = [rival]
-    forecast = dict(target=8, label="主直道尽头", eta_s=10., gap_s=.2, trend_s_per_s=.025)
-    meta = dict(front_car_index=8, phase="forecast", forecast=forecast)
-    for distance, expected in ((2, None), (10, None), (24, "主直道尽头找机会。"),
-                               (60, "主直道尽头找机会，你在追近斯特罗尔。")):
-        rival.world_position_x, rival.world_position_z = 500 + distance, 103
-        rival.lap_distance_m = state.player.lap_distance_m + distance
-        text, _ = battle_line(state, "attack", meta, "先跟住。", None, None)
-        assert text == expected, (distance, text)
+    fallback = "留意入弯空位。"
+    for distance in (2, 10, 24, 60):
+        state.rivals = [replace(state.player, car_index=8, position=1,
+                                lap_distance_m=state.player.lap_distance_m + distance)]
+        forecast = dict(target=8, label="主直道尽头", eta_s=10., gap_s=.2, trend_s_per_s=.025)
+        meta = dict(front_car_index=8, phase="forecast", forecast=forecast)
+        assert battle_line(state, "attack", meta, fallback, None, None) == (fallback, {})
 
 
 def test_one_missing_rear_position_does_not_mask_urgent_instability():

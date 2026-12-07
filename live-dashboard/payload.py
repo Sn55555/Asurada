@@ -75,7 +75,7 @@ def build_dashboard_payload(state: SessionState, decision: StrategyDecision) -> 
             "drs_open": bool(state.player.drs_available),
             "ers_pct": round(state.player.ers_pct, 2),
             "fuel_in_tank": _float_or_none(raw.get("fuel_in_tank")),
-            "fuel_laps_remaining": round(state.player.fuel_laps_remaining, 2),
+            "fuel_laps_remaining": None if state.player.fuel_laps_remaining is None else round(state.player.fuel_laps_remaining, 2),
         },
         tyres={
             "compound": state.player.tyre.compound,

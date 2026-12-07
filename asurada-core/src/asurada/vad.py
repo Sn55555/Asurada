@@ -1,10 +1,26 @@
 from __future__ import annotations
 
-import audioop
 from dataclasses import asdict, dataclass, field
+from math import isqrt
+from struct import iter_unpack
 from typing import Any
 
 from .audio_io import AudioChunk
+
+
+def _pcm_rms(pcm: bytes, width: int) -> int:
+    """Integer RMS of signed, little-endian PCM without the removed audioop module."""
+    if width not in (1, 2, 3, 4) or len(pcm) % width:
+        raise ValueError("PCM must contain whole samples with a width of 1 to 4 bytes")
+    if not pcm:
+        return 0
+    if width == 3:
+        samples = (int.from_bytes(pcm[i:i + width], "little", signed=True)
+                   for i in range(0, len(pcm), width))
+    else:
+        fmt = {1: "<b", 2: "<h", 4: "<i"}[width]
+        samples = (sample for (sample,) in iter_unpack(fmt, pcm))
+    return isqrt(sum(sample * sample for sample in samples) // (len(pcm) // width))
 
 
 @dataclass(frozen=True)
@@ -51,12 +67,8 @@ class EnergyVadBackend(VadBackend):
         self.rms_threshold = rms_threshold
 
     def analyze(self, chunk: AudioChunk) -> VadDecision:
-        if not chunk.pcm_s16le:
-            probability = 0.0
-            rms = 0
-        else:
-            rms = audioop.rms(chunk.pcm_s16le, chunk.audio_format.sample_width_bytes)
-            probability = max(0.0, min(float(rms) / float(max(self.rms_threshold, 1) * 2.0), 1.0))
+        rms = _pcm_rms(chunk.pcm_s16le, chunk.audio_format.sample_width_bytes) if chunk.pcm_s16le else 0
+        probability = max(0.0, min(float(rms) / float(max(self.rms_threshold, 1) * 2.0), 1.0))
         return VadDecision(
             timestamp_ms=chunk.timestamp_ms,
             duration_ms=chunk.duration_ms,

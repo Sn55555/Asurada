@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 import math
 
 from .attack_outcome import AttackRun, LINES
+from .attack_tactics import BRAKING_PREVIEW_MAX_LEAD_M, FOLLOW_LINES, attack_instruction, drs_call_location
 from .battle_speech import front_runway, phrase_seconds
 from .assessment import assess_domain
 from .input_quality import valid_input
@@ -26,6 +27,14 @@ def front_target(state: SessionState):
     return targets[0] if len(targets) == 1 else None
 
 
+def attack_target(state: SessionState):
+    record = state.decision_record
+    if record and "attack_selection" in record.arbitration:
+        target = record.arbitration["attack_selection"].get("target")
+        return next((r for r in state.rivals if r.car_index == target), None)
+    return front_target(state)
+
+
 def _number(value):
     return value if type(value) in (int, float) and math.isfinite(value) else None
 
@@ -43,24 +52,7 @@ def forecast_on_approach(state, forecast):
                               or zone == "exit_traction" and 0 < lead_in <= 35))
 
 
-def _drs_call_location(state, *, starting=True):
-    """Use the player's explicit permission and wing state, never predicted eligibility."""
-    opened = state.raw.get("drs_open")
-    if type(opened) is not bool or (starting and opened):
-        return None
-    if state.raw.get("forecast_drs_allowed") is not True and (starting or not opened):
-        return None
-    profile = load_track_profile(state.track)
-    distance = _number(state.player.lap_distance_m)
-    if profile is None or distance is None or not 0 <= distance < profile.lap_length_m:
-        return None
-    zone = profile.classify(distance)
-    if zone.zone_type != "deployment_straight":
-        return None
-    return "主直道" if zone.zone_name == "Main Straight" else "这条直道"
-
-
-def _block(state, code, *, playing=False):
+def _block(state, code, *, playing=False, hold_line_only=False):
     assessment = (state.assessment or assess_domain(state)).labels
     if state.raw.get("session_paused") or state.raw.get("result_status") != 2:
         return "not_racing"
@@ -78,7 +70,7 @@ def _block(state, code, *, playing=False):
         return "driver_busy"
     if assessment.defend_state == "urgent" or code == "DEFEND_WINDOW":
         return "rear_pressure"
-    if assessment.defend_state != "clear":
+    if assessment.defend_state != "clear" and not (hold_line_only and assessment.defend_state == "unavailable"):
         return "safety_or_pressure"
     return None
 
@@ -127,6 +119,7 @@ class Opportunity:
     state: str
     started: set[str] = field(default_factory=set)
     delivered: bool = False
+    attack_called: bool = False
     closed_at: float | None = None
     reason: str | None = None
 
@@ -153,6 +146,7 @@ class AttackOpportunities:
         self.tracked_window = None
         self.forecast_seen = deque(maxlen=24)
         self.forecast_key = self.forecast_since = self.forecast_last = None
+        self.tactical_samples = 0
         self.last_busy = None
 
     def _close(self, state, reason, now):
@@ -165,17 +159,19 @@ class AttackOpportunities:
         window.closed_at, window.reason = now, ("order_changed" if passed else reason)
         self.previous, self.current = window, None
 
-    def observe(self, state, decision, *, completed_wing=None) -> OpportunityCue | None:
+    def observe(self, state, decision, *, completed_wing=None, heard_alerts=(), clip_duration=None) -> OpportunityCue | None:
         if self.scope != (state.session_uid, state.session_epoch):
             self.last_busy = None
             self.forecast_seen.clear()
             self.forecast_key = self.forecast_since = self.forecast_last = None
             self.run = self.outcome = self.tracked_window = None
             self.outcome_started = False
-        cue = self._observe_window(state, decision)
+        pick = decision.debug.get("attack_selection")
+        cue = self._selected_window(state, decision, pick) if pick is not None else self._observe_window(state, decision)
         window = self.current
         now = _number(state.raw.get("session_time_s"))
-        if window and window.state == "actionable" and self.tracked_window != window.identity and now is not None:
+        if (window and window.state == "actionable" and self.tracked_window != window.identity and now is not None
+                and (pick is None or self.run is None)):
             # One inference per action window, independent of playback and driver speech.
             if self.run is not None:
                 decision.debug["superseded_attack_outcome"] = self.run.result("uncertain", "new_window", now)
@@ -195,11 +191,32 @@ class AttackOpportunities:
         if (outcome and outcome["verdict"] == "passed" and self.previous
                 and self.previous.identity == outcome["window_id"]):
             self.previous.state, self.previous.reason = "fulfilled", "confirmed_overtake"
-        forecast = self._forecast_cue(state, decision, completed_wing)
+        if "attack_selection" in decision.debug:
+            tactical = self._tactical_cue(state, decision, completed_wing, heard_alerts, clip_duration)
+            if tactical:
+                return tactical
+            if cue and cue.state in {"forming", "actionable"}:
+                cue = None
+            forecast = None
+        else:
+            forecast = self._forecast_cue(state, decision, completed_wing, clip_duration)
         if forecast and (cue is None or cue.state == "forming"):
             return forecast
+        if cue and cue.state in {"forming", "actionable"}:
+            seconds = clip_duration(cue.text) if clip_duration else phrase_seconds(cue.text)
+            target = front_target(state)
+            if seconds is None or target is None:
+                return None
+            cue.metadata.update(key_seconds=seconds, speech_deadline=min(
+                cue.metadata["latest_useful_s"], now + front_runway(state, target)))
+            primary = decision.messages[0].code if decision.messages else "NONE"
+            if not validate_attack_cue(cue.metadata, state, primary):
+                return None
         if cue is not None or not outcome or self.outcome_started or not outcome["samples"]:
             return cue
+        if pick is not None and (outcome["window_id"] not in self.forecast_seen
+                                 or outcome["verdict"] not in {"passed", "attempt_no_pass"}):
+            return None
         metadata = dict(id=outcome["window_id"], front_car_index=outcome["target"], phase="outcome",
                         lap=outcome["lap"], observed_s=outcome["observed_s"],
                         latest_useful_s=outcome["observed_s"] + 3, outcome=outcome)
@@ -208,7 +225,145 @@ class AttackOpportunities:
             return OpportunityCue("outcome", LINES[outcome["verdict"]], metadata)
         return None
 
-    def _forecast_cue(self, state, decision, completed_wing):
+    def _tactical_cue(self, state, decision, completed_wing, heard_alerts, clip_duration):
+        pick = decision.debug["attack_selection"]
+        method = pick.get("method")
+        status = decision.debug["attack_radio"] = dict(target=pick.get("target"), method=method,
+                                                      selection_reason=pick["reason"], reason=pick["reason"])
+        if not method:
+            self.forecast_key = None
+            return None
+        if pick.get("traffic_close") and pick["lead_m"] < 9:
+            self.forecast_key = None
+            status.update(reason="traffic_at_overlap", target_lead_m=pick["lead_m"])
+            return None
+        now = pick["clock_s"]
+        plan = pick.get("instruction") or {}
+        action = plan.get("action", method)
+        follow_line = None
+        labels = (state.assessment or assess_domain(state)).labels
+        if labels.defend_state == "unavailable" and not plan.get("drs_location"):
+            follow_line = FOLLOW_LINES.get((method, pick["reason"]))
+        identity = ":".join((pick["id"], method, pick["reason"], action))
+        if follow_line:
+            identity += ":follow"
+        if identity != self.forecast_key or self.forecast_last is None or not 0 <= now-self.forecast_last <= .65:
+            self.forecast_key, self.forecast_since = identity, now
+            self.tactical_samples = 1
+        elif now > self.forecast_last:
+            self.tactical_samples += 1
+        self.forecast_last = now
+        stage = plan.get("phase") or ("prepare" if method in {"drs_tow", "pressure_build"} else "commit")
+        stage_id = pick["id"] + ":" + ("follow" if follow_line else stage)
+        tactic_key = stage_id + ":" + action
+        status.update(duel_id=pick["id"], stage=stage, action=action, hold_line_only=bool(follow_line))
+        gate = decision.debug.get("attack_forecast") if pick["reason"] == "reachable_braking_point" else None
+        if (tactic_key in self.forecast_seen
+                or (stage == "prepare" or follow_line) and pick["id"] + ":commit" in self.forecast_seen
+                or gate and ("gate:" + gate["id"]) in self.forecast_seen):
+            status["reason"] = "already_called_for_duel"
+            return None
+        deadline = plan.get("speak_by_s", now + pick["runway_s"])
+        location = plan.get("drs_location") if plan else (drs_call_location(state) if method == "drs_tow" else None)
+        full = plan.get("text") or (f"{location}，开尾翼。" if location else pick["text"])
+        compact = plan.get("compact_text")
+        # Use the same tactical wording for archived and live plans, keeping their
+        # original target, deadline and DRS authorisation.
+        outdated = ("radio_version" not in plan or
+                    plan.get("radio_version") in (2, 3) and method in {"outside_carry", "traction_pass"})
+        if plan and outdated and method != "drs_tow":
+            updated = attack_instruction(state, method, pick["reason"], deadline, forecast=gate)
+            full, compact = updated["text"], updated["compact_text"]
+        variants = (compact, full) if pick.get("traffic_close") else (full, compact)
+        if follow_line:
+            variants = (follow_line,)
+        elif action == "look_for_entry_space":
+            variants += ("留意入弯空位。",)
+        measured = {}
+        for text in variants:
+            if not text:
+                continue
+            duration = clip_duration(text) if clip_duration else phrase_seconds(text)
+            measured[text] = duration
+            if duration is not None:
+                if duration + FORECAST_DRIVER_MARGIN_S <= deadline - now:
+                    if text == full and compact and variants[0] == full and (
+                            deadline - now - duration - FORECAST_DRIVER_MARGIN_S < .45):
+                        short_s = clip_duration(compact) if clip_duration else phrase_seconds(compact)
+                        if short_s is not None and short_s < duration:
+                            text, duration = compact, short_s
+                    break
+        else:
+            self.forecast_key = None
+            # Keep the evidence with the async receipt for this decision. The strategy
+            # title can differ from the follow-only line or the shorter cached take.
+            status.update(reason=("too_late_for_action" if any(s is not None for s in measured.values())
+                                  else "tactical_audio_unavailable"),
+                          variant_seconds=measured, time_to_deadline_s=round(deadline-now, 3),
+                          driver_margin_s=FORECAST_DRIVER_MARGIN_S)
+            return None
+        meta = dict(id=identity, phase="forecast", duel_id=pick["id"], stage=stage, stage_id=stage_id, tactic_key=tactic_key, method=method,
+                    front_car_index=pick["target"], lap=state.lap_number, observed_s=now,
+                    key_phrase=text.rstrip("。"), key_seconds=duration, drs_location=location,
+                    condition=plan.get("condition"), plan_action=plan.get("action"), hold_line_only=bool(follow_line),
+                    gate=gate,
+                    speech_deadline=deadline, latest_useful_s=min(now+3., deadline),
+                    completed_wing=dict(completed_wing or {}), heard_alerts=sorted(heard_alerts))
+        primary = decision.messages[0].code if decision.messages else "NONE"
+        if validate_attack_cue(meta, state, primary):
+            stable_for = now - self.forecast_since
+            # A conditional, short entry preview can use the last timely slot when the
+            # driver's earlier laps corroborate the braking point. A lane call must wait.
+            spare = deadline - now - duration - FORECAST_DRIVER_MARGIN_S
+            calibrated_preview = (action == "look_for_entry_space" and plan.get("brake_reference_m") is not None
+                                  and not follow_line and text != full and not pick.get("traffic_close")
+                                  and self.tactical_samples >= 4 and stable_for >= .25
+                                  and spare < .45 - stable_for)
+            if stable_for < .45 and not calibrated_preview:
+                status["reason"] = "awaiting_stable_method"
+                return None
+            status["reason"] = "eligible_for_scheduling"
+            status.update(text=text, clip_s=duration, speak_by_s=deadline)
+            return OpportunityCue("forecast", text, meta)
+        self.forecast_key = None
+        effective = forecast_primary(state, "NONE" if primary in heard_alerts else primary, completed_wing or {})
+        status["reason"] = _block(state, effective, hold_line_only=bool(follow_line)) or (
+            "too_late_for_action" if pick["runway_s"] < meta["key_seconds"]+FORECAST_DRIVER_MARGIN_S else "context_changed")
+        if status["reason"] == "rear_pressure":
+            status.update(defend_state=labels.defend_state, rear_gap_s=state.player.gap_behind_s)
+        return None
+
+    def _selected_window(self, state, decision, pick):
+        self.reason = pick["reason"]
+        scope = state.session_uid, state.session_epoch
+        if scope != self.scope:
+            self.scope = scope
+            self.current = self.previous = None
+            self.history.clear()
+        now = _number(state.raw.get("session_time_s"))
+        if now is None:
+            self.current = self.previous = None
+            return None
+        code = decision.messages[0].code if decision.messages else "NONE"
+        window = self.current
+        if window and window.identity != pick.get("id"):
+            self._close(state, "target_or_opportunity_changed", now)
+            window = None
+        if not pick.get("method"):
+            if window and now-window.sample.time > .65:
+                self._close(state, "window_closed", now)
+            return self._withdrawal(state, code, now)
+        dist = state.player.lap_distance_m
+        profile = load_track_profile(state.track)
+        end_m = next((z.end_m for z in profile.semantic_segments if z.start_m <= dist < z.end_m), dist+100)
+        sample = WindowSample(pick["target"], state.player.position, state.lap_number, pick["segment"],
+                              now, state.player.gap_ahead_s, dist, end_m, now+pick["runway_s"])
+        if window is None:
+            window = self.current = Opportunity(pick["id"], sample, "actionable")
+        window.sample = sample
+        return None
+
+    def _forecast_cue(self, state, decision, completed_wing, clip_duration=None):
         now = _number(state.raw.get("session_time_s"))
         brake = valid_input("brake", state.raw.get("brake"))
         steer = valid_input("steer", state.raw.get("steer"))
@@ -239,10 +394,13 @@ class AttackOpportunities:
         target = front_target(state)
         if target is None or target.car_index != forecast["target"]:
             return None
-        location = _drs_call_location(state)
+        location = drs_call_location(state)
         if location is None:
             return None
         words = f"{location}，开尾翼"
+        seconds = clip_duration(words + "。") if clip_duration else phrase_seconds(words) + .35
+        if seconds is None:
+            return None
         meta = dict(
             id=identity,
             phase="forecast",
@@ -253,7 +411,7 @@ class AttackOpportunities:
             forecast=forecast,
             completed_wing=dict(completed_wing or {}),
             key_phrase=words,
-            key_seconds=phrase_seconds(words) + .35,  # Include the pause between location and action.
+            key_seconds=seconds,
             drs_location=location,
             speech_deadline=now + front_runway(state, target, forecast),
         )
@@ -358,10 +516,11 @@ class AttackOpportunities:
 
     def _withdrawal(self, state, code, now):
         previous = self.previous
-        if (previous is None or not previous.delivered or previous.state != "closed"
+        if (previous is None or not previous.attack_called or previous.state != "closed"
                 or "withdrawal" in previous.started or now is None or previous.closed_at is None
                 or not 0 <= now - previous.closed_at <= 2 or previous.sample.lap != state.lap_number
-                or previous.reason in {"driver_busy", "order_changed"} or _block(state, code) not in {None, "rear_pressure"}):
+                or previous.reason in {"driver_busy", "order_changed", "target_or_opportunity_changed"}
+                or _block(state, code) not in {None, "rear_pressure"}):
             return None
         text = "先守后车。" if previous.reason == "rear_pressure" else "先别攻，窗口关了。"
         metadata = self._metadata(previous, now)
@@ -377,7 +536,12 @@ class AttackOpportunities:
     def on_started(self, job):
         metadata = job.metadata.get("attack_opportunity")
         if metadata and metadata["phase"] == "forecast":
-            self.forecast_seen.append(metadata["id"])
+            if not metadata.get("hold_line_only"):
+                self.forecast_seen.append(metadata.get("duel_id", metadata["id"]))
+            if metadata.get("tactic_key"):
+                self.forecast_seen.append(metadata["tactic_key"])
+            if "stage_id" in metadata:
+                self.forecast_seen.append(metadata["stage_id"])
         elif metadata and metadata["phase"] == "outcome":
             self.outcome_started = True
         elif metadata:
@@ -387,10 +551,16 @@ class AttackOpportunities:
 
     def on_completed(self, job):
         metadata = job.metadata.get("attack_opportunity")
-        if metadata and metadata["phase"] == "actionable":
+        if metadata and metadata.get("gate") and metadata["phase"] == "forecast":
+            self.forecast_seen.append("gate:" + metadata["gate"]["id"])
+        if metadata and not metadata.get("hold_line_only") and (metadata["phase"] == "actionable" or "duel_id" in metadata):
             for window in (self.current, self.previous):
-                if window is not None and window.identity == metadata["id"]:
+                if window is not None and window.identity == metadata.get("duel_id", metadata["id"]):
                     window.delivered = True
+                    # Waiting for a gap or following in tow gives the driver no attack to cancel.
+                    if (metadata["phase"] == "actionable" or metadata.get("stage") == "commit"
+                            or metadata.get("plan_action") == "open_drs"):
+                        window.attack_called = True
 
     def _engaged(self, identity):
         if self.run and self.run.window_id == identity:
@@ -455,14 +625,100 @@ def forecast_primary(state, code, completed_wing):
     return code
 
 
+def _tactic_still_useful(method, pick):
+    # Once speech starts, a small change in ranking need not cut off the last word.
+    # Lane-specific advice still requires the same verified line.
+    lead, closing = _number(pick.get("lead_m")), _number(pick.get("closing_mps"))
+    if lead is None or lead <= 4 or closing is None or closing < -.5:
+        return False
+    if method == "drs_tow":
+        lateral = _number(pick.get("lateral_m"))
+        return (pick.get("method") in {"pressure_build", "traction_pass"} and closing >= 0
+                and lateral is not None and abs(lateral) <= 2.3 and lead <= 65)
+    if method == "pressure_build":
+        return pick["lead_m"] <= 45
+    if method == "traction_pass":
+        return pick["speed_advantage_kph"] >= 2
+    return method == "late_braking_lunge" and pick.get("method") == "inside_outbrake"
+
+
 def validate_attack_cue(metadata, state, code, *, starting=True, single_gap=False, completed_wing=None,
                         delivery_delay_s=0.):
     now = _number(state.raw.get("session_time_s"))
     deadline = metadata["latest_useful_s"]
-    if metadata["phase"] in {"outcome","forecast"} and not starting:
+    if "duel_id" in metadata and not starting:
+        deadline = metadata["speech_deadline"]
+    elif metadata["phase"] in {"outcome","forecast"} and not starting:
         deadline += 2  # Allow an already audible short line to finish while the context is valid.
     if now is None or not metadata["observed_s"] <= now or now + delivery_delay_s >= deadline:
         return False
+    if "duel_id" in metadata:
+        record = state.decision_record
+        pick = record.arbitration.get("attack_selection", {}) if record else {}
+        if (pick.get("id") != metadata["duel_id"]
+                or pick.get("target") != metadata["front_car_index"] or pick.get("clock_s") != now
+                or "runway_s" not in pick):
+            return False
+        plan = pick.get("instruction") or {}
+        if starting and metadata.get("plan_action") and (
+                plan.get("action") != metadata["plan_action"] or plan.get("condition") != metadata.get("condition")):
+            return False
+        if (not starting and plan.get("condition") == "holding_line_under_braking"
+                and metadata.get("condition") == "gaining_under_braking"
+                and metadata.get("key_phrase") != (plan.get("text") or "").rstrip("。")):
+            return False
+        follow_line = metadata.get("hold_line_only") is True
+        if follow_line:
+            expected = FOLLOW_LINES.get((pick.get("method"), pick.get("reason")))
+            # On exit, acceleration can become the preferred tactic while the
+            # same two cars are still in line. Continue only the instruction to stay in tow.
+            lateral, lead, closing = (_number(pick.get(k)) for k in ("lateral_m", "lead_m", "closing_mps"))
+            if lateral is None or abs(lateral) > 2.3 or lead is None or not 4 < lead <= 65:
+                return False
+            tow_on_exit = (not starting and metadata["method"] == "drs_tow" and pick.get("method") == "traction_pass"
+                           and closing is not None and closing >= 0)
+            if tow_on_exit:
+                expected = FOLLOW_LINES["drs_tow", "aligned_in_tow"]
+            if (not expected or expected.rstrip("。") != metadata.get("key_phrase")
+                    or (pick.get("method") != metadata["method"] and not tow_on_exit) or metadata.get("drs_location")
+                    or (pick.get("traffic_close") and pick["lead_m"] < 9)):
+                return False
+        if not follow_line and metadata.get("plan_action") == "look_for_entry_space":
+            steer = valid_input("steer", state.raw.get("steer"))
+            if steer is None or abs(steer) >= (.04 if starting else .08):
+                return False
+        gate = metadata.get("gate")
+        if gate:
+            if pick.get("traffic_close"):
+                return False
+            if starting and (pick.get("reason") != "reachable_braking_point" or pick.get("gate_forecast_id") != gate["id"]):
+                return False
+            if not forecast_on_approach(state,gate) or pick["lead_m"] > BRAKING_PREVIEW_MAX_LEAD_M:
+                return False
+        elif pick.get("method") != metadata["method"]:
+            if starting or not _tactic_still_useful(metadata["method"], pick):
+                return False
+        if code in {"TYRE_WEAR_ALERT", "ERS_LOW"} and code in metadata.get("heard_alerts", ()):
+            code = "NONE"
+        levels = metadata.get("completed_wing", {}) if completed_wing is None else completed_wing
+        if any(item.code == FRONT_WING_DAMAGE for item in record.actions) and not covered_wing_damage(state, levels):
+            return False
+        code = forecast_primary(state, code, levels)
+        if (code not in {"ATTACK_WINDOW", "NONE"} or _block(state, code, playing=not starting, hold_line_only=follow_line)
+                or state.raw.get("marshal_zone_flag") not in (0, 1)
+                or metadata.get("drs_location") and drs_call_location(state, starting=starting) != metadata["drs_location"]):
+            return False
+        decision_deadline = plan.get("speak_by_s", now + pick["runway_s"])
+        if (not starting and metadata.get("plan_action") == "drs_tow" and not metadata.get("drs_location")
+                and pick.get("reason") == "reachable_braking_point" and plan.get("action") == "pressure_to_braking_zone"):
+            # The 40 m limit belongs to the braking-point preview. An audible tow call
+            # remains useful on this straight while the same car is still ahead in line.
+            brake = valid_input("brake", state.raw.get("brake"))
+            if pick.get("traffic_close") or brake is None or brake >= .12:
+                return False
+            decision_deadline = now + pick["runway_s"]
+        remaining = min(decision_deadline, metadata["speech_deadline"]) - now
+        return remaining > 0 and (not starting or remaining >= metadata["key_seconds"] + FORECAST_DRIVER_MARGIN_S + delivery_delay_s)
     if starting and metadata["phase"] in {"forming", "actionable", "forecast"}:
         car = front_target(state)
         margin = FORECAST_DRIVER_MARGIN_S if metadata["phase"] == "forecast" else .3
@@ -479,7 +735,7 @@ def validate_attack_cue(metadata, state, code, *, starting=True, single_gap=Fals
         d = _number(state.player.lap_distance_m)
         speed = _number(state.player.speed_kph)
         if (not car or car.car_index != f["target"] or car.pit_status != "NONE" or not speed or d is None
-                or not metadata.get("drs_location") or _drs_call_location(state, starting=starting) != metadata["drs_location"]
+                or not metadata.get("drs_location") or drs_call_location(state, starting=starting) != metadata["drs_location"]
                 or _block(state, code, playing=not starting) or state.raw.get("marshal_zone_flag") not in (0,1,None)
                 or code not in ("NONE","ATTACK_WINDOW") or state.safety_car != "NONE"
                 or ((state.raw.get("forecast_lap_times") or {}).get(str(car.car_index)) or {}).get("current_lap_invalid")

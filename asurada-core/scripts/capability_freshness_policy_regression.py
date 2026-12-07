@@ -19,7 +19,7 @@ def run():
              and isinstance(node.func, ast.Name) and node.func.id == 'CapabilitySpec']
     checks['all_policies_keyword_only'] = bool(calls) and all(not c.args for c in calls)
     state = make_state(); state.source_timestamp_ms = 1_000_000
-    for name in ('front_gap', 'rear_gap', 'drs_status', 'fuel_status', 'tyre_status', 'race_control_status', 'overall_situation'):
+    for name in ('front_gap', 'rear_gap', 'drs_status', 'fuel_status', 'pit_speed_reason', 'pit_speed_limit', 'tyre_status', 'race_control_status', 'overall_situation'):
         spec = CAPABILITIES[name]
         for age in (spec.freshness_ms - 1, spec.freshness_ms + 1, -1, float('nan')):
             clock = lambda age=age: (1_000_000 + age) / 1000

@@ -84,6 +84,6 @@ def attack_method_label(method: str) -> str:
         "late_braking_lunge": "晚刹突袭",
         "outside_carry": "外线绕超",
         "switchback": "交叉线反切",
-        "traction_pass": "出口牵引兑现",
+        "traction_pass": "出弯加速超车",
         "none": "未形成明确方式",
     }.get(method or "none", method or "未形成明确方式")

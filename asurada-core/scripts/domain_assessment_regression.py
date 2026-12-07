@@ -5,7 +5,7 @@ from copy import deepcopy
 from dataclasses import replace
 from regression_support import emit_result, runtime_clock
 from phase3_voice_regression import make_state
-from asurada.assessment import assess_fuel, assess_domain, snapshot_id
+from asurada.assessment import DOMAIN_RULE_VERSION, assess_fuel, assess_domain, snapshot_id
 from asurada.config import StrategyThresholds
 from asurada.config import AppConfig
 from asurada.conversation_context import ConversationContext
@@ -36,7 +36,7 @@ def run():
     state.raw.clear()
     checks['missing_is_unavailable'] = engine._assess_state(state).fuel_state == 'unavailable'
     state.raw.update(fuel_in_tank=0, fuel_capacity=100)
-    checks['actual_zero_is_critical'] = assess_fuel(state).verdict == 'critical' and '终盘覆盖暂不能可靠判断' in assess_fuel(state).describe()
+    checks['actual_zero_is_critical'] = assess_fuel(state).verdict == 'critical' and '油箱已空' in assess_fuel(state).describe()
     state.raw.update(fuel_in_tank=float('nan'))
     checks['nonfinite_is_unavailable'] = assess_fuel(state).verdict == 'unavailable'
     state.player.tyre.wear_pct = 45
@@ -72,7 +72,7 @@ def run():
     old = deepcopy(state)
     current = assess_domain(old)
     old.assessment = replace(current, rule_version='domain-v1')
-    checks['old_assessment_recomputed'] = assess_domain(old).rule_version == 'domain-v6'
+    checks['old_assessment_recomputed'] = assess_domain(old).rule_version == DOMAIN_RULE_VERSION
     for label, value in [('bool', True), ('text', '20')]:
         invalid = deepcopy(state)
         invalid.raw.update(fuel_in_tank=value, fuel_capacity=100)

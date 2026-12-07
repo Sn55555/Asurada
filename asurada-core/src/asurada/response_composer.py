@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .tyre_forecast import wear_forecast
 from .assessment import assess_fuel, assess_domain
 
 from typing import Any
@@ -409,9 +410,13 @@ def _engine_component_clause(snapshot: dict[str, Any]) -> str | None:
 
 
 def _tyre_wear_outlook(state: SessionState, primary_message: StrategyMessage | None) -> str:
-    labels = assess_domain(state).labels
+    assessment = assess_domain(state)
+    labels = assessment.labels
     if labels.tyre_state == "unavailable":
         return "轮胎磨损数据不可用，暂不能预测磨损变化。"
+    forecast = wear_forecast(state, assessment.thresholds)
+    if forecast:
+        return forecast
     tyre = state.player.tyre
     active_attack = bool(
         primary_message is not None and primary_message.code == "ATTACK_WINDOW"

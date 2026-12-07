@@ -7,6 +7,8 @@ from .llm_evidence import InvalidLlmEvidence, evidence_fields
 CLAIM_UNITS = {
     'state_snapshot.gap_ahead_s': 's', 'state_snapshot.gap_behind_s': 's',
     'state_snapshot.ers_pct': '%', 'state_snapshot.fuel_laps_remaining': 'lap',
+    'state_snapshot.fuel_assessment.mfd_margin_laps': 'lap',
+    'state_snapshot.fuel_assessment.pace_margin_laps': 'lap',
     'state_snapshot.speed_kph': 'km/h', 'state_snapshot.lap_number': 'lap',
     'state_snapshot.total_laps': 'lap', 'state_snapshot.player_position': 'position',
     'state_snapshot.tyre.wear_pct': '%', 'state_snapshot.tyre.age_laps': 'lap',

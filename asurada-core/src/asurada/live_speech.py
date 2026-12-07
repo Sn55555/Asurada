@@ -6,11 +6,13 @@ started is asked to exit; unconfirmed playback shutdown is never force-killed.
 """
 import os
 from pathlib import Path
+import socket
 import stat
 import subprocess
 import sys
 import time
 
+from .paths import IS_SOURCE_CHECKOUT
 from .speech_client import SharedSpeechClient
 
 
@@ -61,6 +63,11 @@ class LiveSpeechService:
         except (FileNotFoundError, ConnectionRefusedError):
             pass
         env = dict(os.environ)
+        if IS_SOURCE_CHECKOUT:
+            # main.py adds src to sys.path in the parent only. Pass the same
+            # source tree to the child when the package has not been installed.
+            source_dir = str(Path(__file__).resolve().parents[1])
+            env['PYTHONPATH'] = os.pathsep.join(filter(None, (source_dir, env.get('PYTHONPATH'))))
         if not env.get('ASURADA_TTS_BACKEND') and env.get('ASURADA_DISABLE_LOCAL_VOICE_OUTPUT', '').lower() in {'1','true','yes','on'}:
             env['ASURADA_TTS_BACKEND'] = 'null'
         command = [sys.executable, '-m', 'asurada.speech_service', '--socket', str(self.path)]
@@ -77,7 +84,7 @@ class LiveSpeechService:
                     self.client = self._connect(timeout_s=min(.1, max(.001, deadline-time.monotonic())))
                     self.client.timeout_s = 1.
                     return self.client
-                except (FileNotFoundError, ConnectionRefusedError, TimeoutError):
+                except (FileNotFoundError, ConnectionRefusedError, TimeoutError, socket.timeout):
                     if self.process.poll() is not None:
                         # A competing launcher may have won the service lock.
                         self.client = self._connect()

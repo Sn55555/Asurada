@@ -40,4 +40,4 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-asurada = ["dashboard_templates/*.html", "dashboard_templates/*.css", "dashboard_templates/*.js"]
+asurada = ["voice_assets/*.tsv", "voice_assets/*.wav", "dialogue_assets/*.tsv", "dashboard_templates/*.html", "dashboard_templates/*.css", "dashboard_templates/*.js"]

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from statistics import median
 
+from .radio_turns import zone_number
 from .track_model import load_track_profile
 
 
@@ -25,7 +26,7 @@ class Approach:
 
 
 @lru_cache(maxsize=32)
-def approaches(track):
+def approaches(track, *, all_braking=False):
     profile = load_track_profile(track)
     if not profile:
         return ()
@@ -40,17 +41,22 @@ def approaches(track):
             if segment.zone_type != "deployment_straight":
                 break
             straight.append(segment)
-        if not any(
+        deployment = any(
             z.usage
             in {"primary_overtake_deploy", "primary_ers_deploy", "overtake_setup", "lap_restart_accel"}
             for z in straight
-        ):
+        )
+        if not deployment and not all_braking:
             continue
         match = re.search(r"(?:Corner\s+|\bT)(\d+)", end.name)
         if not match:
             continue
-        label = f"{int(match[1])}号弯"
-        if end.name.startswith("Corner "):
+        verified = zone_number(profile, end.name)
+        label = f"{verified}号弯" if verified else "前方制动区"
+        if not deployment:
+            label = "前方制动区"
+            straight = [zones[index - 1]]
+        elif end.name.startswith("Corner "):
             label = "主直道尽头" if straight[0].name == "Main Straight" else "前面长直道尽头"
         points.append(Approach(end.name, label, end.start_m, sum(z.end_m - z.start_m for z in straight)))
     return tuple(points)
@@ -222,7 +228,7 @@ class AttackForecast:
             self.history.clear()
             self.target = None
         self.scope, self.last_s = scope, now
-        turns = approaches(state.track)
+        turns = approaches(state.track, all_braking=not self.rear)
         if not allowed or not turns or now is None:
             self.history.clear()
             self.sections.previous.clear()
@@ -364,7 +370,11 @@ class AttackForecast:
         near = gap <= limit and slope >= -0.012
         supported = near or slope >= 0.018 or timed_gain is not None and timed_gain >= 0.12
         # Measured close pressure remains a threat even when the pursuer has little or unknown ERS.
-        resource_supported = reserve is not None and reserve >= 18
+        deployment_supported = reserve is not None and reserve >= 18
+        speed_advantage = speed - rival.speed_kph if number(rival.speed_kph) is not None else 0.
+        mechanical_run = (not self.rear and 0 < lead <= 32 and speed_advantage >= 5
+                          and slope >= .018 and projected <= limit)
+        resource_supported = deployment_supported or mechanical_run
         if self.rear and near:
             resource_supported = True
         planned = (
@@ -380,6 +390,8 @@ class AttackForecast:
         return dict(
             id=f"rear:{identity}" if self.rear else identity,
             recommended=bool(planned),
+            deployment_supported=deployment_supported,
+            measured_closing_without_deployment=mechanical_run,
             target=rival.car_index,
             name=rival.name,
             corner=turn.name,

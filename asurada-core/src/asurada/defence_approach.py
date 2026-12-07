@@ -3,6 +3,7 @@ from collections import deque
 from math import sqrt
 
 from .attack_forecast import approaches, number
+from .radio_turns import zone_number
 from .track_model import load_track_profile
 
 
@@ -102,7 +103,7 @@ class DefenceApproach:
         elif (forecast and forecast["recommended"] and forecast["target"] == rear.car_index
               and forecast["corner"] == turn.name and fast * speed >= remaining - 65
               and slow * speed <= remaining + 65):
-            text = "守一号弯。" if main and turn.name == "Corner 01 Braking" else "守直道尽头。"
+            text = "守一号弯。" if main and zone_number(profile, turn.name) == 1 else "守直道尽头。"
         else:
             return None
         return dict(text=text, distance_m=distance, rate_mps=rate, observed_span_s=span, sudden_braking=sudden,

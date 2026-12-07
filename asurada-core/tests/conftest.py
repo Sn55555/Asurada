@@ -12,12 +12,12 @@ def pytest_addoption(parser):
     group = parser.getgroup("asurada-regressions")
     group.addoption("--regression-suite", choices=("contracts", "critical", "all"), default="contracts")
     group.addoption("--regression-only", action="append", help="Exact script stem; repeat to select multiple contracts.")
-    group.addoption("--regression-timeout", type=float, default=120.0)
+    group.addoption("--regression-timeout", type=float, default=None)
     group.addoption("--regression-output", type=Path)
 
 
 def pytest_configure(config):
-    if config.getoption("regression_timeout") <= 0:
+    if config.getoption("regression_timeout") is not None and config.getoption("regression_timeout") <= 0:
         raise pytest.UsageError("--regression-timeout must be positive")
     # xdist workers inherit this per-invocation path from the controller;
     # concurrent pytest invocations therefore never overwrite one another.

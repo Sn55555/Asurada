@@ -112,7 +112,7 @@ def render_overall_main_risk(
     drive_through: int,
     stop_go: int,
     should_serve_penalty: bool,
-    fuel_laps_remaining: float,
+    fuel_laps_remaining: float | None,
     fuel_verdict: str = "unavailable",
     fuel_detail: str = "",
     tyre_wear_pct: float,
@@ -141,7 +141,7 @@ def render_overall_next_focus(
     drive_through: int,
     stop_go: int,
     should_serve_penalty: bool,
-    fuel_laps_remaining: float,
+    fuel_laps_remaining: float | None,
     fuel_verdict: str = "unavailable",
     fuel_detail: str = "",
     tyre_wear_pct: float,
@@ -253,14 +253,14 @@ def render_tyre_wear_outlook(
     if tyre_state == "unavailable":
         return "轮胎磨损数据不可用，暂不能预测磨损变化。"
     if tyre_state == "box_now":
-        detail = f"当前轮胎磨损 {wear_pct:.1f}%，已经触发进站磨损阈值，不适合继续高强度攻防。"
+        detail = f"当前四轮平均磨损 {wear_pct:.1f}%，已经触发进站磨损阈值，不适合继续高强度攻防。"
     elif tyre_state == "manage":
-        detail = f"当前轮胎磨损 {wear_pct:.1f}%，已经触发保胎阈值，建议先控制额外消耗。"
+        detail = f"当前四轮平均磨损 {wear_pct:.1f}%，已经触发保胎阈值，建议先控制额外消耗。"
     else:
-        detail = f"当前轮胎磨损 {wear_pct:.1f}%，胎龄 {age_laps} 圈，尚未触发保胎阈值。"
+        detail = f"当前四轮平均磨损 {wear_pct:.1f}%，胎龄 {age_laps} 圈，尚未触发保胎阈值。"
     if active_attack or active_defend:
         detail += " 当前还在直接攻防窗口，持续对抗可能增加轮胎消耗。"
-    return detail + " 仅凭当前磨损无法准确预测未来可跑圈数，需要结合连续圈的实际磨损变化。"
+    return detail + " 这套胎还没有足够的连续圈磨损依据，暂时无法准确预测未来可跑圈数。"
 
 
 def render_llm_sidecar_text(answer_text: str, *, persona_id: str | None = None) -> str:

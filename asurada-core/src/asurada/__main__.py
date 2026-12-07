@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 from .app import AsuradaApp
@@ -39,6 +40,8 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Start the live UDP real-time runtime path for F1 25 packets.",
     )
+    parser.add_argument("--personality", action=argparse.BooleanOptionalAction, default=None,
+                        help="Enable or disable personality for live UDP. Defaults to on unless configured in the environment.")
     parser.add_argument(
         "--build-dashboard",
         action="store_true",
@@ -92,7 +95,12 @@ def main() -> None:
     config = AppConfig(replay_log_max_archives=args.replay_log_max_archives)
     if args.live_udp and args.csv is None and args.capture_jsonl is None:
         from .live_speech import LiveSpeechService
+        if args.personality is None:
+            os.environ.setdefault("ASURADA_PERSONALITY_ENABLED", "1")
+        else:
+            os.environ["ASURADA_PERSONALITY_ENABLED"] = str(int(args.personality))
         with LiveSpeechService(session_source=config.replay_log_dir / 'latest_snapshot.json') as speech:
+            print(f"[ASURADA][LIVE] personality={os.environ['ASURADA_PERSONALITY_ENABLED']}", flush=True)
             app = AsuradaApp(config, voice_output=speech)
             app.run_live_udp(
                 UdpConfig(host=args.udp_host, port=args.udp_port),

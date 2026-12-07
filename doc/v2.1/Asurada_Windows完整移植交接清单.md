@@ -4,16 +4,16 @@
 
 ## 先检查 Windows 手里的源码版本
 
-第一版交接分支 `codex/windows-port-plan` 的提交 `1869d4c` 以公开开发分支 `ea40653` 为基础，后续在此分支补充文档。它能交付移植方案与公开开发基线。下表列出复现当前 Mac 功能所需的额外开发版本。
+当前 `codex/windows-port-plan` 已包含 Mac 工作树的日语赛事语音、网页问答适配层、ESP 机械头伴随进程和配套固件源码，以及本机 `race-current` 的最小日语音色包。Windows 可以从这条分支开始改宿主接口。源码以 Mac 的 `eec5101` 和随后相关工作树改动为基准。
 
-| 功能 | 交接分支已有 | 与 Mac 当前版本对齐还需要 |
+| 功能 | 交接分支已提供 | Windows 侧另需准备 |
 |---|---|---|
-| F1 25 遥测、状态、策略与普通网页仪表 | 核心、回放样本、赛道 profile、规则、`live-dashboard/static/` 和 UDP 入口都在 Git。 | 实现方案 A 项的 Windows 启动与文件适配。若要以当前 Mac 功能为基准，源码基线以本地 `eec5101` 为起点。 |
-| 比赛中的日语报位、预录播放和动态查询 | 交接分支已有 `voice_assets/radio.tsv`、`build_race_voice_pack.py` 以及较早的 `race_voice_catalog.py`、`race_voice_render.py`。 | Mac 的 `9dc0ca5`、`083e1dd`、`eec5101` 三个本地提交包含更新的日语播报和测试。以 `eec5101` 为基准可取得 `race_voice.py`、`race_voice_player.py`、`query_voice_player.py`、`race_translation.py`、更新后的渲染器和小量随代码保存的音频。交接分支的远端提交还没包含这三笔。 |
-| 完整 G.S.X 网页问答 | 仓库自带的是普通仪表资产。 | 当前完整座舱后端和问答绑定在 Mac 开发基线。另需复制完整的 G.S.X 静态目录。 |
-| ESP 机械头独立日语对话 | Git 上已有较早的显示与音频伴随进程。 | Mac 工作树里的 `esp32-display/head-voice.mjs`、`head_voice.py`、`head-pairing.mjs`、`discovery.mjs`、`pair_head.py`、`head-local.sh` 尚未纳入当前提交。还要带同版本的 `stream.mjs`、固件协议与麦克风代码改动，以及机械头调用的座舱术语和人名解析源码。核对工作树版本后交接，避免只复制入口脚本。 |
+| F1 25 遥测、状态、策略与普通网页仪表 | 核心、回放样本、赛道 profile、策略、普通仪表及 UDP 入口。 | 按 Windows 方案 A 项实现启动与文件适配。 |
+| 日语赛事报位、预录播放和动态查询 | 最新日语台词和注入逻辑，`race_voice.py`、`race_voice_player.py`、`query_voice_player.py`、`race_translation.py`、更新后的 `race_voice_render.py` 与日语音色包。 | Windows 播放后端和动态 TTS 实现。通用底模另下载，完整预录缓存按需带入。 |
+| 完整 G.S.X 网页问答 | 座舱后端、问答绑定和 Mac 参考入口。 | 提供完整的 G.S.X 静态目录，适配网页问答进程与音频流。 |
+| ESP 机械头独立日语对话 | `esp32-display/head-voice.mjs`、`head_voice.py`、`head-pairing.mjs`、`discovery.mjs`、`pair_head.py`、`head-local.sh`、`stream.mjs`、配套固件和协议测试。 | Windows 启动入口、中文 ASR 和日语 TTS，配对对应固件的 ESP。 |
 
-纯 Windows 开发先在上述源码版本中实现宿主适配。适配人员应记录正在构建的 Git 提交和附加源码快照版本。设备链路配套文件可用源代码归档单独交接。公共分支用于审阅和拉取代码，专用音色、配对文件和个人数据通过用户控制的渠道交接。
+安装和本机模型配置见 [日语音色与 Windows 配置](../../asurada-core/voice-packs/ja/README.md)。
 
 ## 模型分别做什么，Windows 去哪里拿
 
@@ -51,7 +51,7 @@ $body = @{
 
 | 资源 | 已核实的现状 | Windows 交接内容 |
 |---|---|---|
-| **现有日语音色的新句子** | 在 Mac 的 `~/.asurada/voice/race-current` 本地包中。音色参数和参考录音未随公开分支发布。 | 私下带走 `ja.safetensors`（86,541 字节，含说话人向量和最后层 Q/V 低秩适配）、`ja-prompt.wav`（210,284 字节）及 `voice.json` 中 `ja.transcript` 的对应文本。保留 `catalog.json` 以复用原台词索引。Windows 本机配置换成自己的解释器与底模路径。原样复制 Mac 的 `voice.json` 会指向 Mac 路径。 |
+| **现有日语音色的新句子** | 由 Mac 的 `~/.asurada/voice/race-current` 导出。交接分支的 `asurada-core/voice-packs/ja/` 已包含最小日语包。 | 从仓库取 `ja.safetensors`（86,541 字节，含说话人向量和最后层 Q/V 低秩适配）、`ja-prompt.wav`（210,284 字节）及 `voice.json` 中 `ja.transcript` 的对应文本。保留 `catalog.json` 以复用原台词索引。Windows 本机配置换成自己的解释器与底模路径。原样复制 Mac 的 `voice.json` 会指向 Mac 路径。 |
 | **固定日语赛事播报** | 当前 Mac 日语缓存有 2,398 条 WAV，合计约 387 MiB。仓库的日语台词索引和这批可播放文件是两项资产。 | 想直接沿用原声和低延迟，单独复制 `catalog.json` 与完整的 `ja/` 目录并保持文件名。只需要先试语音时，可用系统 TTS 或少量已授权的样本。预录播放仅需 WAV 和支持取消的 Windows 播放器。 |
 | **完整 G.S.X 网页座舱** | Mac 的 `output/sites-2026-11-26/telemetry-preview/dist/` 有完整静态目录，检查到 `index.html`、`circuits.html`、`questions.js`，合计约 35 MiB。 | 复制整个 `dist/`，包含子目录中的样式、地图和声音。通过座舱服务器的 `--assets` 指定 Windows 路径。普通仓库仪表可以独立使用。 |
 | **ESP 机械头** | 设备端固件、录音／播放协议及电脑伴随进程相互配套。本机密钥文件由配对生成。 | 有相容固件的 ESP 直接连接 Windows，再通过 COM 重新配对。需刷机时，使用匹配版本的 PlatformIO 构建结果或经版本核对的固件文件。运行伴随进程需 Node.js、项目指定的 Playwright 与 Chromium、Python。当前音频链需要 FFmpeg，USB 配对和配网需要 pyserial。密钥和 Wi-Fi 配置在设备或 Windows 本机录入。 |
@@ -60,8 +60,8 @@ $body = @{
 ## 交付顺序
 
 1. **基础运行**。Windows x64、Python 3.11、F1 25 与公开基线。完成核心适配后验收回放、本机 UDP、策略和网页仪表。
-2. **还原当前源码**。同步本地开发基线与匹配的 ESP 工作树文件，确认 Windows 能看到日语赛事代码和机械头问答入口。
+2. **还原当前源码**。更新到交接分支的新提交，从同一提交读取日语赛事代码、机械头问答入口和配套固件。
 3. **跑通完整语音**。Windows 麦克风或 ESP WAV → 中文 ASR → Ollama 8B / 规则问答 → 日文台词及中文字幕 → Windows 系统 TTS 或 ESP 播放。测试首次合成、连续问答、紧急插播、取消、比赛会话切换。
-4. **还原专用日语音色**。私下放入适配器、参考音频和文本，验证 Windows 新句子与 Mac 基准的听感。按需迁入预录缓存、完整 G.S.X 静态资源和驾驶档案。
+4. **还原专用日语音色**。使用仓库中的适配器、参考音频和文本，验证 Windows 新句子与 Mac 基准的听感。按需迁入预录缓存、完整 G.S.X 静态资源和驾驶档案。
 
 本清单核对了 Git 树、Mac 模型安装和本地文件。Windows 上是否已准备齐全，以目标机运行结果为准。

@@ -231,12 +231,18 @@ class StrategyArbiterV2:
             )
             ranked = [neutral]
 
-        if ranked[0].code == "BOX_WINDOW" and any(
+        if ranked[0].code in {"ATTACK_WINDOW", "BOX_WINDOW"} and any(
                 candidate.code == "DYNAMICS_UNSTABLE" for candidate in rule_candidates):
-            # An observed stability alert takes precedence over a tyre pit window.
+            # A confirmed loss of control takes precedence over routine tactics.
             emergency = next((index for index, item in enumerate(ranked) if item.code == "DYNAMICS_UNSTABLE"), None)
             if emergency is not None:
                 ranked.insert(0, ranked.pop(emergency))
+        if ranked[0].code in {"ATTACK_WINDOW", "DEFEND_WINDOW", "BOX_WINDOW"} and any(
+                candidate.code == "CAR_CONTACT" for candidate in rule_candidates):
+            # A fresh player collision precedes routine tactics, even when a
+            # tactical model boosts a window that has no speakable instruction.
+            contact = next(i for i, item in enumerate(ranked) if item.code == "CAR_CONTACT")
+            ranked.insert(0, ranked.pop(contact))
         primary = ranked[0]
         secondary = ranked[1] if len(ranked) > 1 else None
 

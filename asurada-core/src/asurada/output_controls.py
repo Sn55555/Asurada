@@ -141,6 +141,12 @@ class OutputControlAdapter:
                 extra_debug=extra_debug,
             )
 
+        tv_metadata = {}
+        if base.job.metadata.get("tv_dialogue_id") and not base.job.metadata.get("tv_fallback_caption"):
+            tv_metadata = {field: base.job.metadata[field] for field in (
+                "tv_dialogue_id", "tv_dialogue_use", "tv_dialogue_turn_start_ms",
+                "tv_dialogue_zh", "tv_dialogue_ja", "tv_fallback_text",
+            ) if field in base.job.metadata}
         repeated = _SpeechEnvelope(
             job=SpeechJob(
                 output_event_id=self._next_output_event_id(),
@@ -151,14 +157,20 @@ class OutputControlAdapter:
                 source_kind="query_response",
                 action_code="QUERY_REPEAT_LAST",
                 priority=capability_speech_priority("repeat_last"),
-                speak_text=base.job.speak_text,
+                speak_text=(base.job.metadata.get("tv_fallback_caption")
+                            or base.job.metadata.get("tv_source_caption") or base.job.speak_text),
                 cancelable=True,
                 persona_id=self.persona.persona_id,
                 voice_profile_id=self.persona.voice_profile_id,
                 metadata={
                     "source": "query_response",
                     "query_kind": "repeat_last",
+                    **tv_metadata,
                     "repeated_action_code": base.job.action_code,
+                    "repeated_source_kind": base.job.source_kind,
+                    "cached_personality_base": base.job.metadata.get("cached_personality_base"),
+                    **{field: base.job.metadata[field] for field in ("wing_corner", "wing_levels")
+                       if field in base.job.metadata},
                     "repeated_output_event_id": base.job.output_event_id,
                     "repeatable": False,
                     "persona_id": self.persona.persona_id,

@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 from .pit_shadow import PitShadow
+from .vehicle_contact import CAR_CONTACT, CONTACT_LINES, VehicleContactDetector
 
 from .assessment import assess_fuel, assess_domain
 from .context_window import context_samples, input_means
 from .model_temporal_features import preview_segments, closing_rate_from_recent_history, PREVIEW_OFFSETS_M
 from .models import DecisionRecord
 from copy import deepcopy
-
 from .arbiter import (
     ArbiterInput,
     ModelCandidate,
@@ -17,6 +17,10 @@ from .arbiter import (
     TacticalContext,
 )
 from .attack_forecast import AttackForecast
+from .dynamics_radio import confirmed_dynamics_line, motion_detail, WHEELSPIN
+from .attack_tactics import AttackTactics
+from .attack_decision import FrontAttackModelRuntime, front_gap_rate, resolve_attack
+from .attack_apex import ApexReview
 from .attack_taxonomy import (
     infer_attack_commit_method,
     infer_attack_setup_method,
@@ -55,7 +59,7 @@ from dataclasses import replace
 from .model_runtime import (
     DrivingQualityRuntimeSet,
     RivalPressureRuntimeSet,
-    DEFAULT_DEFENCE_COST_REPORT,
+    DEFAULT_DEFENCE_COST_REPORT, DEFAULT_ATTACK_REPORTS,
     ResourceRiskModelRuntime,
     ResourceRiskRuntimeSet,
     StrategyActionModelRuntime,
@@ -71,7 +75,10 @@ class StrategyEngine:
 
     def __init__(self, thresholds: StrategyThresholds, usage_hooks_path=None, *, model_policy: ModelAdmissionPolicy | None = None, contributor_policy: ContributorPolicy | None = None) -> None:
         self.pit_shadow = PitShadow()
+        self.vehicle_contact = VehicleContactDetector()
         self.attack_forecast = AttackForecast()
+        self.attack_tactics = AttackTactics()
+        self.apex_review = ApexReview()
         self.defence_forecast = AttackForecast(rear=True)
         self.thresholds = thresholds
         self.model_policy = model_policy or ModelAdmissionPolicy()
@@ -96,6 +103,10 @@ class StrategyEngine:
             mode=modes["defence_cost"],
         )
         admission_runtimes = {'strategy_action': self.strategy_action_runtime, 'defence_cost': self.defence_cost_runtime}
+        self.front_attack_models = {
+            name: FrontAttackModelRuntime(name, report, modes[name]) for name, report in DEFAULT_ATTACK_REPORTS.items()
+        }
+        admission_runtimes.update(self.front_attack_models)
         for group in (self.resource_risk_runtime, self.rival_pressure_runtime,
                       self.driving_quality_runtime, self.tyre_degradation_trend_runtime):
             admission_runtimes.update(group._runtimes)
@@ -151,32 +162,38 @@ class StrategyEngine:
     def _offer_observation(self, state, context, session_route):
         if self.observation_lane is None:
             return None
+        lane = self.observation_lane
+        binding = {"session_uid": state.session_uid, "epoch": state.session_epoch,
+                   "source_timestamp_ms": state.source_timestamp_ms, "frame": state.raw.get("frame_identifier"),
+                   "snapshot_id": state.assessment.snapshot_id}
         def build_work(task_context):
             frozen_state = deepcopy(replace(state, assessment=None, decision_record=None))
             frozen_context = deepcopy(context)
             def work():
                 results = {}
-                def predict(model):
+                def predict(name, model):
                     task_context.remaining()
-                    result = model.predict_score(state=frozen_state, context=frozen_context)
+                    with lane.model_call(binding, name):
+                        result = model.predict_score(state=frozen_state, context=frozen_context)
                     task_context.remaining()
                     return result
+                results["front_attack_models"] = {name: predict(name, model) for name, model in self.front_attack_models.items()
+                                                   if self.model_policy.mode(name) == "observe"}
                 for label, runtime in (("resources", self.resource_risk_runtime), ("rivals", self.rival_pressure_runtime),
                                        ("driving", self.driving_quality_runtime), ("trends", self.tyre_degradation_trend_runtime)):
-                    results[label] = {name: predict(model)
+                    results[label] = {name: predict(name, model)
                                       for name, model in runtime._runtimes.items() if self.model_policy.mode(name) == "observe"}
                 if self.model_policy.mode("defence_cost") == "observe":
-                    results["defence_cost"] = predict(self.defence_cost_runtime)
+                    results["defence_cost"] = predict("defence_cost", self.defence_cost_runtime)
                 if self.model_policy.mode("strategy_action") == "observe":
                     task_context.remaining()
-                    results["strategy_action"] = [item.__dict__ for item in self._build_strategy_action_model_candidates(
-                        state=frozen_state, context=frozen_context, session_route=session_route)]
+                    with lane.model_call(binding, "strategy_action"):
+                        results["strategy_action"] = [item.__dict__ for item in self._build_strategy_action_model_candidates(
+                            state=frozen_state, context=frozen_context, session_route=session_route)]
                     results["strategy_action_quality"] = self._strategy_action_quality()
                 return results
             return work
-        return self.observation_lane.offer(binding={"session_uid": state.session_uid, "epoch": state.session_epoch,
-                                                     "source_timestamp_ms": state.source_timestamp_ms,
-                                                     "snapshot_id": state.assessment.snapshot_id}, build_work=build_work)
+        return lane.offer(binding=binding, build_work=build_work)
 
     def evaluate(self, state: SessionState, history: list[SessionState] | None = None) -> StrategyDecision:
         """Evaluate one frame and return ranked strategy messages plus debug data."""
@@ -188,10 +205,22 @@ class StrategyEngine:
                    if (item.session_uid, item.session_epoch) == (state.session_uid, state.session_epoch)]
         context = self._build_context(state, history or [state])
         session_route = self.session_mode_router.resolve(state)
-        assessment = self._assess_state(state)
+        attack = self.attack_forecast.observe(state, session_route.allow_timing_actions)
+        dynamics = confirmed_dynamics_line(state, history)
+        route = self.attack_tactics.observe(state, session_route.allow_timing_actions, attack, unstable=bool(dynamics))
+        domain = assess_domain(state, self.thresholds)
+        attack_scores = {name: model.predict_score(state=state, context=context)
+                         for name, model in self.front_attack_models.items()
+                         if self.model_policy.mode(name) == "active"
+                         or self.observation_lane is None and self.model_policy.mode(name) == "observe"}
+        selection, attack_decision = resolve_attack(state, route, dynamics, self.model_policy.active_scores(attack_scores))
+        assessment = replace(domain.labels, attack_state=attack_decision["window"])
+        if dynamics:
+            assessment = replace(assessment, dynamics_state="unstable")
+        state.assessment = replace(domain, labels=assessment)
         risk_profile, risk_explain = self._score_risks(state, assessment, context)
         candidates = self._apply_session_route(
-            self._build_candidates(state, assessment, risk_profile, context),
+            self._build_candidates(state, assessment, risk_profile, context, selection, dynamics),
             session_route=session_route,
         )
         wing_sides = confirmed_wing_damage(state, history)
@@ -201,6 +230,13 @@ class StrategyEngine:
             title = f"{subject}受损，可能影响转向。"
             detail = wing_radio_text(wing_sides, levels=wing_values(state))
             candidates.append(StrategyCandidate(FRONT_WING_DAMAGE, 71, title, detail, "risk_response"))
+        contact = self.vehicle_contact.observe(state)
+        if (contact and contact["status"] == "recognized" and contact["code"] in session_route.allowed_action_codes
+                and (contact["code"] != CAR_CONTACT or state.raw["session_time_s"]-contact["recognized_s"] >= .25)
+                and not any(c.code in {"DYNAMICS_UNSTABLE", "LOCAL_YELLOW", "SAFETY_CAR", "TYRE_DAMAGE"}
+                                              for c in candidates)):
+            code = contact["code"]
+            candidates.append(StrategyCandidate(code, 77, CONTACT_LINES[code], CONTACT_LINES[code], "dynamics"))
         arbiter_sidecar = self._build_arbiter_sidecar(
             state,
             history or [state],
@@ -256,9 +292,15 @@ class StrategyEngine:
             ).to_dict(),
         }
         domain = assess_domain(state, self.thresholds)
-        from dataclasses import replace
         from .decision_identity import VERSION, decision_content_id
         arbitration = deepcopy(arbiter_sidecar.get("output", {}))
+        arbitration["attack_selection"] = selection
+        arbitration["attack_decision"] = attack_decision
+        apex_reviews = self.apex_review.observe(state)
+        if apex_reviews:
+            arbitration["attack_apex_reviews"] = apex_reviews
+        if contact:
+            arbitration["vehicle_contact"] = contact
         admitted_inputs = arbiter_sidecar.get("input", {}).get("sidecar_scores", {})
         # Persist the input contract even when the verbose debug log is omitted.
         # These are arbitration inputs, not a claim that each changed an action.
@@ -289,7 +331,6 @@ class StrategyEngine:
         )
         record = replace(record, decision_id=decision_content_id(record))
         state.decision_record = record
-        attack = self.attack_forecast.observe(state, session_route.allow_timing_actions)
         defence = self.defence_forecast.observe(state, session_route.allow_timing_actions, sections=self.attack_forecast.sections)
         return StrategyDecision(
             messages=messages,
@@ -298,12 +339,17 @@ class StrategyEngine:
                 "pit_broadcast_muted": state.raw.get("tyre_rule_settings", {}).get("session_type") in (15, 16, 17),
                 "pit_timing_shadow": self.pit_shadow.observe(state),
                 "attack_forecast": attack,
+                "attack_selection": selection,
+                "attack_decision": attack_decision,
+                "front_attack_models": attack_scores,
+                **({"attack_apex_reviews": apex_reviews} if apex_reviews else {}),
                 "defence_forecast": defence,
                 "player_position": state.player.position,
                 "lap": state.lap_number,
                 "track": state.track,
                 "context": context.__dict__,
                 "assessment": assessment.__dict__,
+                "dynamics_detail": motion_detail(state) if assessment.dynamics_state == "unstable" else None,
                 "fuel_assessment": assess_fuel(state).to_dict(),
                 "risk_profile": risk_profile.__dict__,
                 "risk_explain": risk_explain,
@@ -480,6 +526,7 @@ class StrategyEngine:
         steering_phase_factor = 0 if avg_steer is None else 8 if avg_steer > 0.30 else 4 if avg_steer > 0.18 else 0
 
         return ContextProfile(
+            gap_closing_rate_ahead=front_gap_rate(state, history),
             gap_closing_rate_behind=closing_rate_from_recent_history(recent_states=history,
                 current_gap=state.player.gap_behind_s,current_session_time_s=state.raw.get('session_time_s'),gap_side='behind'),
             next_two_segments=preview_segments(track_profile=track_profile,lap_distance_m=lap_distance,offsets=PREVIEW_OFFSETS_M)[2],
@@ -616,6 +663,8 @@ class StrategyEngine:
         assessment: StateAssessment,
         risk_profile: RiskProfile,
         context: ContextProfile,
+        selection=None,
+        dynamics=None,
     ) -> list[StrategyCandidate]:
         """Build candidate messages before final arbitration."""
 
@@ -623,10 +672,6 @@ class StrategyEngine:
         front_rival = self._closest_rival(state, player.position - 1)
         rear_rival = self._closest_rival(state, player.position + 1)
         candidates: list[StrategyCandidate] = []
-        completed_laps = max(state.lap_number - 1, 0)
-        remaining_race_laps = max(state.total_laps - completed_laps, 0)
-        fuel_margin_laps = player.fuel_laps_remaining - remaining_race_laps
-
         if (state.raw.get("marshal_zone_flag") == 3 and not state.raw.get("session_paused")
                 and assessment.race_state != "controlled" and assessment.dynamics_state != "unstable"):
             candidates.append(StrategyCandidate("LOCAL_YELLOW", 99, "本区黄旗，减速，禁止超车。",
@@ -687,17 +732,18 @@ class StrategyEngine:
                     layer="resource_management",
                 )
             )
-        if assessment.attack_state == "available" and player.gap_ahead_s is not None:
+        if selection is None and assessment.attack_state == "available" and player.gap_ahead_s is not None:
+            # Original snapshot-only callers do not supply a time-series decision.
+            candidates.append(StrategyCandidate("ATTACK_WINDOW", risk_profile.attack_opportunity, "攻击窗口",
+                              self._attack_window_detail(state=state, context=context, front_rival=front_rival),
+                              "opportunity"))
+        elif assessment.attack_state == "available" and selection and selection.get("method"):
             candidates.append(
                 StrategyCandidate(
                     code="ATTACK_WINDOW",
-                    priority=risk_profile.attack_opportunity,
-                    title="攻击窗口",
-                    detail=self._attack_window_detail(
-                        state=state,
-                        context=context,
-                        front_rival=front_rival,
-                    ),
+                    priority=max(56, risk_profile.attack_opportunity),
+                    title=selection["text"],
+                    detail=f'{selection["name"]} · {selection["label"]}',
                     layer="opportunity",
                 )
             )
@@ -715,17 +761,19 @@ class StrategyEngine:
                     layer="risk_response",
                 )
             )
-        if assessment.dynamics_state == "unstable":
+        if dynamics:
+            evidence = ("加油时后轮正滑移持续超过阈值，前轮未同时出现高滑移。"
+                        if dynamics == WHEELSPIN else "两后轮同向侧滑，侧滑角持续大于前轮。")
             candidates.append(
                 StrategyCandidate(
                     code="DYNAMICS_UNSTABLE",
                     priority=risk_profile.dynamics_risk,
-                    title="动态不稳定",
-                    detail=self._dynamics_unstable_detail(state=state, context=context),
+                    title=dynamics,
+                    detail=evidence,
                     layer="dynamics",
                 )
             )
-        else:
+        elif assessment.dynamics_state != "unstable":
             raw = state.raw
             alert = tyre_alert(raw.get("tyres_damage_pct"), raw.get("tyres_wear_pct"))
             if alert and not raw.get("session_paused") and raw.get("result_status", 2) == 2:
@@ -822,85 +870,6 @@ class StrategyEngine:
             )
         return base
 
-    def _dynamics_unstable_detail(self, *, state: SessionState, context: ContextProfile) -> str:
-        raw = state.raw
-        max_slip_angle = self._max_abs(raw.get("wheel_slip_angle"))
-        yaw_rate = self._angular_rate(raw, "yaw")
-        yaw_accel = self._angular_accel(raw, "yaw")
-        roll_balance = self._roll_balance(raw)
-        if max_slip_angle is not None and max_slip_angle >= 0.12:
-            return (
-                f"车辆姿态进入 unstable 标签，最近窗口不稳占比 {context.recent_unstable_ratio:.2f}，"
-                f"当前侧滑角峰值约 {max_slip_angle:.3f}，用途 {context.track_usage or 'general'}，"
-                "压 curb 与转向输入需要收敛。"
-            )
-        if yaw_rate is not None and yaw_rate >= 0.85:
-            return (
-                f"车辆姿态进入 unstable 标签，最近窗口不稳占比 {context.recent_unstable_ratio:.2f}，"
-                f"当前偏航角速度约 {yaw_rate:.3f}，用途 {context.track_usage or 'general'}，"
-                "先把车尾姿态稳定住。"
-            )
-        if yaw_accel is not None and yaw_accel >= 2.4:
-            return (
-                f"车辆姿态进入 unstable 标签，最近窗口不稳占比 {context.recent_unstable_ratio:.2f}，"
-                f"当前偏航角加速度约 {yaw_accel:.3f}，用途 {context.track_usage or 'general'}，"
-                "转向节奏需要更平顺。"
-            )
-        if roll_balance is not None and roll_balance >= 1.0:
-            return (
-                f"车辆姿态进入 unstable 标签，最近窗口不稳占比 {context.recent_unstable_ratio:.2f}，"
-                f"当前前后滚转角差约 {roll_balance:.3f}，用途 {context.track_usage or 'general'}，"
-                "载荷转移需要更平滑。"
-            )
-        return (
-            f"车辆姿态进入 unstable 标签，最近窗口不稳占比 {context.recent_unstable_ratio:.2f}，"
-            f"当前用途 {context.track_usage or 'general'}，压 curb 与转向输入需要收敛。"
-        )
-
-    def _scalar(self, value: object) -> float | None:
-        try:
-            return None if value is None else float(value)
-        except (TypeError, ValueError):
-            return None
-
-    def _angular_rate(self, raw: dict[str, object], axis: str) -> float | None:
-        angular_velocity = raw.get("angular_velocity")
-        if not isinstance(angular_velocity, dict):
-            return None
-        try:
-            return abs(float(angular_velocity.get(axis, 0.0) or 0.0))
-        except (TypeError, ValueError):
-            return None
-
-    def _angular_accel(self, raw: dict[str, object], axis: str) -> float | None:
-        angular_acceleration = raw.get("angular_acceleration")
-        if not isinstance(angular_acceleration, dict):
-            return None
-        try:
-            return abs(float(angular_acceleration.get(axis, 0.0) or 0.0))
-        except (TypeError, ValueError):
-            return None
-
-    def _roll_balance(self, raw: dict[str, object]) -> float | None:
-        front_roll = self._scalar(raw.get("front_roll_angle"))
-        rear_roll = self._scalar(raw.get("rear_roll_angle"))
-        if front_roll is None or rear_roll is None:
-            return None
-        return abs(front_roll - rear_roll)
-
-    def _max_abs(self, values: object) -> float | None:
-        if not isinstance(values, list):
-            return None
-        normalized: list[float] = []
-        for item in values:
-            try:
-                normalized.append(abs(float(item)))
-            except (TypeError, ValueError):
-                continue
-        if not normalized:
-            return None
-        return max(normalized)
-
     def _resolve_final_messages(self, arbiter_sidecar: dict[str, object]) -> list[StrategyMessage]:
         """Use the arbiter as the single authority, including an empty result.
 
@@ -952,6 +921,15 @@ class StrategyEngine:
             if self.observation_lane is None or self.model_policy.mode("strategy_action") == "active"
             else {'input': None, 'output': {'valid': None, 'reason': 'background_observation'}})
         model_candidates = observed_model_candidates if self.model_policy.mode("strategy_action") == "active" else []
+        # Only measured wheel motion can supply this action and its spoken cause.
+        model_candidates = [c for c in model_candidates if c.code != "DYNAMICS_UNSTABLE"]
+        if any(c.code == "ATTACK_WINDOW" for c in model_candidates):
+            attack_choice = next((c for c in candidates if c.code == "ATTACK_WINDOW"), None)
+            model_candidates = [
+                replace(c, title=attack_choice.title, detail=attack_choice.detail)
+                if c.code == "ATTACK_WINDOW" else c
+                for c in model_candidates if c.code != "ATTACK_WINDOW" or attack_choice is not None
+            ]
         confidence_resolution = self.uncertainty_layer.evaluate(
             state=state,
             context=context,

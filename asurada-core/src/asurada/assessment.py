@@ -12,10 +12,10 @@ from typing import Any
 from .models import SessionState, AssessmentResult, StateAssessment
 from .config import StrategyThresholds
 
-DOMAIN_RULE_VERSION = 'domain-v6'
+DOMAIN_RULE_VERSION = 'domain-v7'
 
 
-def _nonnegative(value: Any) -> float | None:
+def _finite_number(value: Any) -> float | None:
     # Normalized telemetry must contain numbers, never bool or numeric text.
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
@@ -23,7 +23,12 @@ def _nonnegative(value: Any) -> float | None:
         number = float(value)
     except (TypeError, ValueError, OverflowError):
         return None
-    return number if math.isfinite(number) and number >= 0 else None
+    return number if math.isfinite(number) else None
+
+
+def _nonnegative(value: Any) -> float | None:
+    number = _finite_number(value)
+    return number if number is not None and number >= 0 else None
 
 
 def valid_percentage(value: Any) -> float | None:
@@ -31,46 +36,130 @@ def valid_percentage(value: Any) -> float | None:
     return number if number is not None and number <= 100 else None
 
 
+def remaining_fuel_distance_laps(state: SessionState) -> float | None:
+    if state.raw.get("fuel_race_distance_known") is False:
+        return None
+    if state.total_laps <= 0 or not 1 <= state.lap_number <= state.total_laps:
+        return None
+    remaining = state.total_laps - state.lap_number + 1
+    raw = state.raw
+    distance = _finite_number(raw.get("fuel_lap_distance_m", raw.get("lap_distance_m")))
+    if distance is None or distance <= 0:
+        return float(remaining)
+    length = _nonnegative(raw.get("track_length_m"))
+    if length is None and "track_length_m" not in raw and state.lap_number > 1:
+        # Older recordings carry both distances but omit the session's track length.
+        total = _nonnegative(raw.get("total_distance_m"))
+        if total is not None:
+            length = (total - distance) / (state.lap_number - 1)
+    if length is None or length <= 0 or distance > length + 1:
+        return float(remaining)
+    return remaining - min(distance / length, 1.0)
+
+
+def _laps_phrase(margin: float, language: str) -> str:
+    if margin == 0:
+        return "刚好够。" if language == "zh" else "過不足はない。"
+    value = f"{abs(margin):.1f}"
+    if value == "0.0":
+        if language == "zh":
+            return "余量不到 0.1 圈。" if margin > 0 else "缺口不到 0.1 圈。"
+        return "余裕は0.1周未満だ。" if margin > 0 else "不足は0.1周未満だ。"
+    if language == "zh":
+        return f"多 {value} 圈。" if margin > 0 else f"差 {value} 圈。"
+    return f"{value}周の余裕がある。" if margin > 0 else f"{value}周分足りない。"
+
+
 @dataclass(frozen=True)
 class FuelAssessment:
     verdict: str
     source: str
     quality: str
-    remaining_race_laps: int | None
+    remaining_race_laps: float | None
     estimated_fuel_laps: float | None
     margin_laps: float | None
     tank_ratio: float | None
-    rule_version: str = 'fuel-v3'
+    fuel_kg: float | None
+    mfd_margin_laps: float | None
+    pace_margin_laps: float | None
+    pace_source: str | None
+    rule_version: str = "fuel-v4"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
-    def describe(self) -> str:
-        if self.margin_laps is not None:
-            verdict = '燃油已经偏紧，需要省油。' if self.verdict == 'critical' else '燃油预计可覆盖剩余赛程。'
-            return (f'{verdict} 当前预计可跑 {self.estimated_fuel_laps:.1f} 圈，'
-                    f'剩余赛程 {self.remaining_race_laps} 圈，余量差 {self.margin_laps:+.1f} 圈。')
+    def describe(self, language: str = "zh") -> str:
+        zh = language == "zh"
+        if self.source == "tank_ratio" and self.verdict == "critical":
+            return "油箱已空。" if zh else "燃料は空だ。"
+        parts = []
+        if self.mfd_margin_laps is not None:
+            parts.append(("仪表显示，" if zh else "メーターでは、") + _laps_phrase(self.mfd_margin_laps, language))
+        if self.pace_margin_laps is not None:
+            if self.pace_source == "recent_three_laps":
+                prefix = "照最近三圈的用油，预计" if zh else "直近3周の消費量で走れば、"
+            else:
+                prefix = "照这段的平均用油，预计" if zh else "ここまでの平均消費量で走れば、"
+            parts.append(prefix + _laps_phrase(self.pace_margin_laps, language))
+        if parts:
+            return "".join(parts)
         if self.tank_ratio is not None:
-            verdict = '油箱已空，需要立即处理。' if self.verdict == 'critical' else '油箱占比不能单独判断是否够跑。'
-            return f'{verdict} 当前油箱剩余 {self.tank_ratio * 100:.1f}%，终盘覆盖暂不能可靠判断。'
-        return '燃油数据不足，暂不能可靠判断是否需要省油或能否覆盖剩余赛程。'
+            if zh:
+                return f"油箱剩余 {self.tank_ratio * 100:.1f}%，还算不出够不够跑到终点。"
+            return f"燃料は{self.tank_ratio * 100:.1f}パーセント。最後まで走れるかはまだ判断できない。"
+        return ("燃油数据不足，暂不能可靠判断是否需要省油或能否覆盖剩余赛程。" if zh
+                else "燃料データが足りない。節約が必要か、残りの距離を走り切れるかはまだ判断できない。")
 
 
 def assess_fuel(state: SessionState) -> FuelAssessment:
-    source = str(state.raw.get('fuel_laps_remaining_source', 'unknown'))
-    remaining = max(state.total_laps - max(state.lap_number - 1, 0), 0) if state.total_laps > 0 else None
-    estimate = _nonnegative(state.player.fuel_laps_remaining)
-    tank = _nonnegative(state.raw.get('fuel_in_tank'))
-    capacity = _nonnegative(state.raw.get('fuel_capacity'))
+    raw = state.raw
+    remaining = remaining_fuel_distance_laps(state)
+    tank = _nonnegative(raw.get("fuel_in_tank"))
+    capacity = _nonnegative(raw.get("fuel_capacity"))
     ratio = tank / capacity if tank is not None and capacity and tank <= capacity else None
-    if tank == 0:
-        return FuelAssessment('critical', 'tank_ratio', 'observed', remaining, None, None, ratio)
-    if source == 'derived_from_sample_consumption' and state.lap_number > 1 and estimate is not None and remaining is not None:
-        margin = estimate - remaining
-        return FuelAssessment('critical' if margin <= .3 else 'stable', source, 'estimated', remaining, estimate, margin, ratio)
-    if ratio is not None:
-        return FuelAssessment('critical' if tank == 0 else 'unavailable', 'tank_ratio', 'partial', remaining, None, None, ratio)
-    return FuelAssessment('unavailable', source, 'unavailable', remaining, None, None, None)
+    mfd = None
+    endurance = None
+    pace_source = None
+    # Older normalized fixtures omit mode. Known non-race sessions have no finish budget.
+    mode = raw.get("timing_mode")
+    race_timing = (mode in (None, "unknown", "race_like")
+                   and raw.get("result_status") in (None, 2)
+                   and not raw.get("session_paused"))
+    if mode in (None, "unknown"):
+        session_name = str(raw.get("session_type") or "").lower()
+        race_timing = race_timing and not any(name in session_name for name in ("practice", "qualifying", "time trial", "result"))
+    if not race_timing:
+        remaining = None
+    if race_timing and remaining is not None:
+        mfd = _finite_number(raw.get("raw_fuel_laps_remaining"))
+        if mfd == 0 and raw.get("fuel_laps_remaining_source") == "raw_protocol_fallback":
+            # The old assembler also wrote zero for a missing protocol field.
+            mfd = None
+        endurance = _nonnegative(raw.get("recent_fuel_endurance_laps"))
+        if endurance is not None:
+            pace_source = "recent_three_laps"
+        elif raw.get("fuel_laps_remaining_source") == "derived_from_sample_consumption" and state.lap_number > 1:
+            # Older normalized snapshots store the source-tagged estimate only on player.
+            endurance = _nonnegative(raw.get("derived_fuel_laps_remaining", state.player.fuel_laps_remaining))
+            if endurance is not None:
+                pace_source = "derived_from_sample_consumption"
+    pace = endurance - remaining if endurance is not None else None
+    margin = mfd if mfd is not None else pace
+    if race_timing and remaining is not None and tank == 0 and capacity:
+        source, quality, verdict = "tank_ratio", "observed", "critical"
+        endurance = pace = pace_source = margin = None
+    elif mfd is not None:
+        source, quality = "game_mfd", "observed"
+        verdict = "critical" if mfd < 0 else "stable"
+    elif pace is not None:
+        source, quality = pace_source, "estimated"
+        verdict = "critical" if pace < 0 else "stable"
+    elif ratio is not None:
+        source, quality, verdict = "tank_ratio", "partial", "unavailable"
+    else:
+        source, quality, verdict = "unavailable", "unavailable", "unavailable"
+    return FuelAssessment(verdict, source, quality, remaining, endurance, margin, ratio,
+                          tank, mfd, pace, pace_source)
 
 
 def snapshot_id(state: SessionState) -> str:

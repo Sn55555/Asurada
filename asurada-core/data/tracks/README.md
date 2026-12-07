@@ -11,9 +11,7 @@
 - 自动生成 profile 会在每个弯心附近按多圈中位数生成 `recommended_gear`；三条人工 profile 继续使用代码中的人工档位映射。
 - 不完整圈、空通道和圈长明显异常的榜单记录会自动跳过，并从前 10 名继续补足。
 
-原始下载索引及哈希在 `../community_telemetry/f1laps_f12025/manifest.json`。34 MB 原始遥测不进入 Git；
-`f1_25_track_semantics_quality_baseline.json` 保留从原始遥测重算得到的质量基线。完整覆盖清单在
-`f1_25_track_semantics_manifest.json`。
+27 个布局的配置和来源见[赛道分段清单](f1_25_track_semantics_manifest.json)。[历史下载索引](../community_telemetry/f1laps_f12025/manifest.json)保留了 81 个来源圈及其哈希；这批原始单圈已按请求移除，见[下载状态](../community_telemetry/f1laps_f12025/DOWNLOAD_STATUS.json)。[质量基线](f1_25_track_semantics_quality_baseline.json)保留了原始遥测可用时得到的结果。
 
 ## 重建与校验
 
@@ -32,7 +30,7 @@ python3 scripts/phase1_all_track_udp_replay_regression.py
 
 ## 验收口径
 
-- `validate_f1_25_track_semantics.py`：校验 27 条布局、81 个来源圈哈希、分段连续性、边界判定、下一段预视和档位范围。
+- `validate_f1_25_track_semantics.py`：校验 27 条布局、81 个来源圈的清单记录、分段连续性、边界判定、下一段预视和档位范围。原始文件仍在时逐个比对 SHA-256；缺失时结果标为 `manifest_hashes_only`。
 - `phase1_all_track_semantics_regression.py`：校验 27 条布局都可加载，并可生成区段分类、刹车点目标和档位目标。
 - `phase1_track_semantics_quality_regression.py`：对 24 条自动 profile 检查每圈制动区命中、弯心方向输入和档位一致性；包含摩纳哥、吉达、迈阿密与三条反向布局的高风险集合。
 - `phase1_real_udp_track_semantics_regression.py`：本机存在外部抓包时，使用上海、铃鹿、奥地利真实 F1 25 raw UDP 抓包验证解码、组帧与语义分类；干净检出会明确标记跳过外部证据。

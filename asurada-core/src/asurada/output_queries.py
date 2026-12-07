@@ -17,8 +17,11 @@ from .interaction import (
 )
 from .models import SessionState, StrategyMessage
 from .output_contracts import _OutputProcessingResult, _serialized, strategy_speech_band
-from .personality_dialogue import banter_requested, joke_opt_out_requested
+from .personality_dialogue import banter_requested, joke_opt_out_requested, tv_reply_id
+from .tv_conversation import CHAMPIONSHIP, conversation_scene
 from .capabilities.pit import explain_pit_with_cooperation
+from .capabilities.resources import fuel_query_words
+from .tv_race_queries import race_query_words
 
 
 class OutputQueryAdapter:
@@ -121,6 +124,25 @@ class OutputQueryAdapter:
         if not banter_requested(text) or not self.bind_session(state):
             return self._scope_rejection()
         event = {"request_id": request_id, "query_text": text}
+        self.tick()
+        pending = self._personality_dialogue.pending_prompt()
+        scene = conversation_scene(text, pending)
+        if (scene and scene.line_id == "tv02-061053" and state.decision_record
+                and state.decision_record.actions and state.decision_record.actions[0].code != "NONE"):
+            return {"tv_follow_up": "no_pending_question"}
+        if scene and scene.required_prompt and scene.required_prompt != pending:
+            return {"tv_follow_up": "no_pending_question"}
+        if scene and scene.gate == "car_ok" and (self._personality_dialogue.quiet
+                or not self._personality_dialogue.context_current(state, live=self.personality_live)):
+            return {"tv_follow_up": "no_pending_question"}
+        if scene and scene.gate == "brake":
+            assist = self._brake_point_assist.snapshot()
+            event["assist_active"] = assist["mode"] == "armed" and (assist.get("target") or {}).get("track") == state.track
+        if scene and scene.gate == "gears":
+            assist = self._corner_gear_assist.snapshot()
+            event["assist_active"] = assist["mode"] == "on" and assist.get("track") == state.track
+        if scene and scene.gate and not self._personality_dialogue.gate_open(scene, state, event):
+            return {"tv_follow_up": "no_pending_question"}
         if joke_opt_out_requested(text):
             # Consume an actually finished joke before resolving the deictic request.
             self.tick()
@@ -145,13 +167,20 @@ class OutputQueryAdapter:
             state, live=self.personality_live, event=event, task={},
             output_id=self._next_output_event_id, persona=self.persona, direct=True)
         if envelope is None:
+            line_id = tv_reply_id(text)
             result_event = self._build_fallback_event(
-                event_type="suppress", input_event=event, task_handle={}, action_code="PERSONALITY_BANTER",
-                metadata={"reason": "humor_unavailable"})
+                event_type="suppress", input_event=event, task_handle={},
+                action_code="QUERY_TV_DIALOGUE" if line_id else "PERSONALITY_BANTER",
+                metadata={"reason": "tv_reply_unavailable", "tv_dialogue_id": line_id}
+                if line_id else {"reason": "humor_unavailable"})
             debug = {}
             self._write_debug_payload(debug=debug, result=_OutputProcessingResult(result_event, None))
             return debug
         debug = {}
+        if (envelope.job.metadata.get("tv_dialogue_prompt_id") == CHAMPIONSHIP
+                and envelope.job.metadata.get("driver_chose_hold")
+                and state.personality.stage >= 3):
+            self._personality_dialogue.hold_position_requested = True
         result = self._process_submission(
             submitted_envelope=envelope, fallback_input_event=event, fallback_task_handle={})
         self._write_debug_payload(debug=debug, result=result)
@@ -180,7 +209,8 @@ class OutputQueryAdapter:
         )
         speak_text = str((response_override or {}).get("speak_text") or default_speak_text)
         action_code = str((response_override or {}).get("action_code") or default_action_code)
-        protected = primary_message is not None and strategy_speech_band(primary_message.code) >= 3
+        protected = (bool(schema.metadata.get("explanation_failure"))
+                     or (primary_message is not None and strategy_speech_band(primary_message.code) >= 3))
         cooperation_id = None
         context = schema.metadata.get("semantic_metadata") or {}
         self.observe_attack_choice(state, context, input_event.get("created_at_ms"))
@@ -198,8 +228,20 @@ class OutputQueryAdapter:
             if experience is not None:
                 speak_text = experience.maybe_defer(
                     state, schema.query_kind, speak_text, request_id=str(input_event["request_id"]))
+        tv_words = None
+        if (self._personality_dialogue.enabled and not protected and not response_override
+                and speak_text == default_speak_text and context.get("radio_act") in (None, "ask", "resume")):
+            tv_words = race_query_words(state, schema.query_kind, str(input_event.get("query_text") or ""))
+            if tv_words:
+                speak_text = tv_words["tv_dialogue_zh"]
+        fuel_reading = None
+        if (not tv_words and not response_override and speak_text == default_speak_text
+                and schema.query_kind in ("fuel_status", "fuel_management_advice")):
+            question = str(schema.metadata.get("query_text") or "") if schema.query_kind == "fuel_status" else ""
+            fuel_reading = {"zh": speak_text, "ja": fuel_query_words(state, question, "ja")}
         speak_text, personality = self._personality_dialogue.personalize(
-            state, speak_text, protected=protected or bool(response_override) or query_route.get("lane") == "control")
+            state, speak_text, protected=protected or bool(response_override) or bool(tv_words)
+            or bool(fuel_reading) or query_route.get("lane") == "control")
         if cooperation_id is not None:
             personality["pit_cooperation_id"] = cooperation_id
         envelope = self._build_query_envelope(
@@ -210,6 +252,10 @@ class OutputQueryAdapter:
             action_code=action_code,
             personality=personality,
         )
+        if tv_words:
+            envelope.job.metadata.update(tv_words)
+        if fuel_reading:
+            envelope.job.metadata["fuel_reading"] = fuel_reading
         result = self._process_submission(
             submitted_envelope=envelope,
             fallback_input_event=input_event,

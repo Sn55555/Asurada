@@ -88,7 +88,11 @@ class LiveSpeechSubmission:
                 output = self.output.bind_delivery(item['produced']) if hasattr(self.output, 'bind_delivery') else self.output
                 lifecycle = output.emit(item['decision'], state=item['state'], render=item['render'])
                 with self._condition:
-                    self._record(item, 'acknowledged', lifecycle=deepcopy(lifecycle))
+                    details = dict(lifecycle=deepcopy(lifecycle))
+                    attack = item['decision'].debug.get('attack_radio')
+                    if attack and attack.get('method'):
+                        details['attack_radio'] = deepcopy(attack)
+                    self._record(item, 'acknowledged', **details)
             except Exception as exc:
                 with self._condition:
                     self._record(item, 'delivery_unknown', error=f'{type(exc).__name__}: {exc}')

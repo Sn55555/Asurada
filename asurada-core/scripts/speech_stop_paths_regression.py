@@ -15,6 +15,7 @@ def run():
         backend = BrokenStop()
         output = ConsoleVoiceOutput(backend=backend)
         state = make_state()
+        state.player.ers_pct = 5.0
         def send(code, priority, interrupt=False):
             decision = make_strategy_decision(state=state, code=code, priority=priority, title=code, detail='')
             decision.debug['arbiter_v2']['output']['final_voice_action']['interrupt'] = interrupt
@@ -28,6 +29,7 @@ def run():
             checks['scope_change_survives_stop_error'] = output.bind_session(changed)
             checks['scope_transition_recorded'] = output.session_events[-1]['type'] == 'speech_scope_changed'
         elif path == 'preempt':
+            state.safety_car = 'FULL'
             result = send('SAFETY_CAR', 130, True)
             checks['urgent_queued_when_stop_fails'] = result['event']['event_type'] == 'enqueue'
         else:

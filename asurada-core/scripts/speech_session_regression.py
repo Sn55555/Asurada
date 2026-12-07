@@ -11,6 +11,7 @@ def run():
     backend = DeferredStop()
     voice = ConsoleVoiceOutput(backend=backend)
     state = make_state()
+    state.player.ers_pct = 5.0
     def emit(code, priority, current):
         decision = make_strategy_decision(state=current,code=code,priority=priority,title=code,detail='')
         return voice.emit(decision,state=current,render=False)
@@ -29,6 +30,7 @@ def run():
     checks['scope_change_publishes_owned_transitions'] = [(r['output_event_id'], r['event_type']) for r in transition] == [
         (old_pending, 'cancel'), (old_active, 'cancel_requested')]
     checks['transition_retains_original_scope'] = all(r['metadata']['session_scope'] == [state.session_uid, state.session_epoch] for r in transition)
+    changed.safety_car = "FULL"
     emit('SAFETY_CAR',130,changed)
     checks['new_session_waits_for_stop_ack'] = len(backend._handles)==1 and voice._pending_envelope.job.action_code=='SAFETY_CAR'
     backend.complete_all()

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN" data-local-telemetry>
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Debug 调试台 · 阿斯拉达</title>
+  <link rel="icon" href="/mark.png"><link rel="stylesheet" href="/debug.css">
+  <script src="/radio.js?v=gsx-last-caption" defer></script>
+  <script src="/debug.js" defer></script>
+  <script src="/questions.js?v=gsx-last-caption" defer></script>
+</head>
+<body class="debug-page">
+<header class="debug-head"><a class="brand" href="/">SUGO ASURADA <small>G.S.X</small></a><nav aria-label="座舱画面"><a href="/">驾驶座舱</a><a href="/#computer">车载电脑</a><a href="/debug" aria-current="page">Debug</a></nav></header>
+<main>
+  <header class="row"><div><small id="venue">车载电脑</small><h1>实时调试台</h1></div><div class="switch"><button id="live" aria-pressed="true">实况</button><button id="replay" aria-pressed="false">整场回放</button></div></header>
+  <section class="debug-voice" aria-label="阿斯拉达语音问答">
+    <div class="radio" aria-label="阿斯拉达机头与字幕" data-idle-caption="">
+      <button type="button" id="head-toggle" aria-label="机头与字幕全屏" aria-pressed="false">
+        <canvas id="radio-head" width="948" height="405" role="img" aria-label="阿斯拉达机械头，灯光随语音变化"></canvas>
+      </button>
+      <div class="radio-caption">
+        <div class="radio-line" aria-hidden="true"></div>
+        <small id="radio-status">待命</small>
+        <div id="message" aria-live="polite" aria-atomic="true"></div>
+      </div>
+      <div id="head-qa-mount"></div>
+    </div>
+    <div id="qa-home"><div id="qa-tools">
+      <div class="voice-state"><button id="ask-toggle" type="button" aria-controls="ask-panel" aria-pressed="false" hidden>开始问答</button>
+        <span id="ask-status" role="status">开启麦克风后，可以用中文呼叫阿斯拉达。</span></div>
+      <details id="ask-panel" hidden><summary>问答记录</summary><p id="head-qa-time"></p><ol id="ask-turns" aria-label="本次问答"></ol></details>
+    </div></div>
+  <section id="log" class="event-tools" hidden aria-label="播报记录定位">
+    <label>播报记录 <select id="kind"><option value="start">已开口</option><option value="withheld">未播或拦截</option><option value="all">全部回执</option></select></label>
+    <select id="events" aria-label="选择电台记录"></select>
+  </section>
+  </section>
+  <p id="connection" role="status">正在连接接收端…</p>
+  <section id="history" hidden aria-label="回放定位">
+    <div class="filters"><label>比赛记录<select id="race"></select></label><label>圈次<select id="lap"></select></label><label>弯道或直道<select id="segment"></select></label></div>
+    <div class="replay-transport">
+      <div class="switch"><button id="play">播放</button><button id="prev">上一帧</button><button id="next">下一帧</button>
+        <select id="rate" aria-label="播放速度"><option>1×</option><option>2×</option><option>4×</option></select>
+      </div>
+      <label class="timeline" for="seek"><output id="position"></output><input id="seek" aria-label="整场时间轴" type="range" min="0" value="0" step="1"></label>
+    </div>
+  </section>
+  <div id="content" hidden>
+    <section aria-label="当前帧数据" class="frame-readings">
+      <div class="instruments telemetry">
+        <div>车速<strong id="speed"></strong></div><div>挡位<strong id="gear"></strong></div>
+        <div>ERS 储能<strong id="ers"></strong></div><div>油门<strong id="throttle"></strong></div>
+        <div>刹车<strong id="brake"></strong></div><div>前车差距<strong id="front-gap"></strong></div>
+        <div>后车差距<strong id="rear-gap"></strong></div>
+      </div>
+      <div class="instruments frame-meta">
+        <div>圈内时间<strong id="clock"></strong></div><div>游戏帧<strong id="frame"></strong></div>
+        <div>处理耗时<strong id="latency"></strong></div><div>电台首选<strong id="choice"></strong></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="board-title">
+      <div class="row"><h2 id="board-title">内部模型</h2><small id="count"></small></div>
+      <div id="winner" class="winner"></div>
+      <div id="groups" class="model-grid" aria-label="模型运行状态"></div>
+      <div class="model-notes"><p id="lane" class="sub"></p><p id="frame-work" class="sub"></p><p id="changed" class="sub" hidden></p></div>
+      <div id="inspection" class="inspection"></div>
+    </section>
+    <section class="verdict"><small>播报依据</small><h2 id="verdict"></h2><p id="why"></p></section>
+    <section class="panel trace"><div class="row"><h2>数据流</h2><small id="trace-frame"></small></div>
+      <div class="trace-columns">
+        <section><h3>游戏遥测</h3><div id="trace-input"></div></section>
+        <section><h3>车辆快照</h3><div id="trace-snapshot"></div></section>
+        <section><h3>规则与仲裁</h3><div id="trace-decision"></div></section>
+        <section><h3>电台回执</h3><div id="trace-radio"></div></section>
+      </div>
+    </section>
+  </div>
+
+</main>
+</body></html>

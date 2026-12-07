@@ -102,6 +102,10 @@ def compensation_allowed(state, corner):
     assessment = state.assessment
     if not corner or not corner["high_speed"] or assessment is None:
         return False
+    # A closed attack window can still mean close traffic with no viable pass.
+    ahead = state.player.gap_ahead_s
+    if type(ahead) not in (int, float) or not isfinite(ahead) or ahead <= assessment.thresholds["rival_gap_attack"]:
+        return False
     labels = assessment.labels
     return (labels.race_state == "green" and labels.dynamics_state == "stable"
             and labels.attack_state == "closed" and labels.defend_state == "clear")

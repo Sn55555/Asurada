@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import re
+
 from ..race_control import race_control_active, normalize_race_control, describe_race_control
+from ..attack_tactics import selection_summary
 
 from ..response_composer import (
     Any,
@@ -28,6 +31,21 @@ from ..response_composer import (
 )
 
 
+def _handle_tv_information(*, state, query_kind, primary_message=None, schema_metadata=None):
+    from ..tv_race_integration import reviewed_answer
+
+    words = reviewed_answer(state, (schema_metadata or {}).get("query_text", ""))
+    return (words["tv_dialogue_zh"] if words else "现有数据无法确认。"), "QUERY_TV_RACE_INFORMATION"
+
+
+def _handle_race_position(*, state, query_kind, primary_message=None, schema_metadata=None):
+    from ..tv_race_queries import race_position
+
+    position = race_position(state)
+    text = f"当前排名第 {position}。" if position is not None else "当前比赛名次不可用。"
+    return text, "QUERY_RACE_POSITION"
+
+
 def _handle_drs_status(
     *,
     state: SessionState,
@@ -35,16 +53,12 @@ def _handle_drs_status(
     primary_message: StrategyMessage | None = None,
     schema_metadata: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
-    if state.player.drs_available:
-        detail = "当前 DRS 可用。"
-        if state.player.gap_ahead_s is not None:
-            detail += f" 前车时差 {state.player.gap_ahead_s:.3f} 秒。"
-    else:
-        detail = "当前 DRS 不可用。"
-        if state.player.gap_ahead_s is not None:
-            detail += f" 前车时差 {state.player.gap_ahead_s:.3f} 秒。"
-    return (render_summary_answer(detail), "QUERY_DRS_STATUS")
+    from ..drs_radio import drs_question, drs_words
 
+    intent = drs_question((schema_metadata or {}).get("query_text", ""))
+    default_kind = {"drs_position": "position", "drs_fault_status": "fault"}.get(query_kind, "allowed")
+    words, _ = drs_words(state, *(intent or (default_kind, "own")))
+    return words, "QUERY_" + query_kind.upper()
 
 
 def _handle_weather_status(
@@ -78,6 +92,49 @@ def _handle_race_control_status(
     else:
         detail = f"当前赛道处于 {state.safety_car} 阶段，天气是 {state.weather}。"
     return (render_summary_answer(detail), "QUERY_RACE_CONTROL_STATUS")
+
+
+_TRACK_AREA = r"(?:赛道)?(?:前方|前面|前边|本区|这一区|这段赛道|这一段|这里|下(?:一)?个弯|这个弯)"
+_DISTANCE = r"(?:(?:大约|大概|约)?[零〇一二两三四五六七八九十百千万点\d.]+(?:公里|千米|米)(?:处|左右)?)?"
+_INCIDENT = r"(?:事故|撞车|碰撞)"
+_WHERE = r"(?:哪里|哪儿|哪个位置|哪个弯(?:道)?|几号弯)"
+_INCIDENT_QUESTIONS = re.compile(
+    rf"(?:{_TRACK_AREA}{_DISTANCE}(?:刚才)?(?:是不是|是否)?(?:有(?:没有)?|出(?:了)?|发生(?:了)?)?{_INCIDENT}(?:了没有|了吗|了没|了|没有|吗|呢)?"
+    rf"|{_TRACK_AREA}(?:的|那起|那场)?{_INCIDENT}(?:是)?(?:发生)?(?:在{_WHERE}|离我(?:还)?有多远|严重吗|严不严重|有多严重)"
+    rf"|{_TRACK_AREA}{_WHERE}(?:出(?:了)?|发生(?:了)?|有){_INCIDENT}"
+    rf"|{_INCIDENT}(?:是|是不是|是否)?(?:发生)?在{_TRACK_AREA}{_DISTANCE}(?:吗|呢)?)"
+)
+
+
+def race_incident_question(text):
+    spoken = re.sub(r"[\s，。！？、,!?]", "", text).removeprefix("阿斯拉达")
+    return _INCIDENT_QUESTIONS.fullmatch(spoken.rstrip(".")) is not None
+
+
+_INCIDENT_REPORTS = {
+    "unknown": ("还无法确认那里是否有事故。", "そこの事故はまだ確認できていない。"),
+    "yellow": ("本区黄旗，减速。事故情况还无法确认。", "この区間は黄旗だ。減速したまえ。事故の状況はまだ確認できていない。"),
+    "red": ("赛控已发出红旗。事故情况还无法确认。", "赤旗の通達を受けた。事故の状況はまだ確認できていない。"),
+}
+
+
+def race_incident_phrases():
+    for zh, ja in _INCIDENT_REPORTS.values():
+        yield "race_control", zh, ja
+
+
+def _handle_track_incident(*, state, query_kind, primary_message=None, schema_metadata=None):
+    flag = state.raw.get("marshal_zone_flag")
+    if flag == 4 or (primary_message and primary_message.code == "RED_FLAG"):
+        report = "red"
+    elif flag == 3:
+        report = "yellow"
+    elif state.raw.get("event_code") == "RDFL":
+        # The latest event can persist after a restart. Only report its receipt.
+        report = "red"
+    else:
+        report = "unknown"
+    return _INCIDENT_REPORTS[report][0], "QUERY_TRACK_INCIDENT"
 
 
 
@@ -137,13 +194,20 @@ def _handle_overall_situation(
     rival_context = "，".join(rival_context_parts)
     position_trend = _position_trend_clause(state)
     dynamics_clause = _dynamics_clause(state)
+    fuel = assess_fuel(state)
+    if fuel.mfd_margin_laps is not None:
+        fuel_clause = f"仪表燃油余量 {fuel.mfd_margin_laps:+.1f} 圈，"
+    elif fuel.estimated_fuel_laps is not None:
+        fuel_clause = f"按当前耗油预计还能跑 {fuel.estimated_fuel_laps:.1f} 圈，"
+    else:
+        fuel_clause = ""
     return (
         render_summary_answer(
             posture,
             main_risk,
             next_focus,
             f"前车差距 {gap_ahead}，后车差距 {gap_behind}，"
-            f"燃油预计 {state.player.fuel_laps_remaining:.1f} 圈，轮胎磨损 {state.player.tyre.wear_pct:.1f}%，"
+            f"{fuel_clause}轮胎磨损 {state.player.tyre.wear_pct:.1f}%，"
             f"ERS {state.player.ers_pct:.1f}%，天气 {state.weather}，赛道状态 {safety_car}。"
             + (f" {rival_context}。" if rival_context else "")
             + (f" {position_trend}" if position_trend else "")
@@ -240,7 +304,7 @@ def _handle_next_lap_focus(
     elif position_trend is not None and int(position_trend["net_gain"]) > 0:
         detail = f"接下来几圈先稳住刚拿到的位置，最近已经从 P{position_trend['start_position']} 提到 P{position_trend['end_position']}。"
     elif primary_message is not None and primary_message.code == "ATTACK_WINDOW":
-        detail = "接下来几圈先盯前车差距和 DRS 兑现，避免在资源不足时硬上。"
+        detail = selection_summary(state) or "接下来几圈先盯前车差距和 DRS 兑现，避免在资源不足时硬上。"
     elif assess_fuel(state).verdict == "critical":
         detail = "接下来几圈先控燃油。" + assess_fuel(state).describe()
     elif assess_domain(state).labels.tyre_state in {"manage", "box_now"}:
@@ -351,10 +415,24 @@ def _handle_open_fallback(
     primary_message: StrategyMessage | None = None,
     schema_metadata: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
+    failure = (schema_metadata or {}).get("explanation_failure")
+    if failure:
+        detail = ("赛况分析超时了。" if failure == "llm_timeout" else
+                  "当前遥测不足以回答这个问题。" if failure == "insufficient_evidence" else
+                  "这次赛况分析未能完成。")
+        return render_summary_answer(detail), "QUERY_OPEN_FALLBACK"
     query_text = str((schema_metadata or {}).get("query_text") or "").strip()
     semantic_metadata = (schema_metadata or {}).get("semantic_metadata") or {}
     domain_hint = str(semantic_metadata.get("domain_hint") or "general")
-    detail = render_open_fallback_detail(domain_hint)
-    prefix = f"关于“{query_text}”，" if query_text else ""
-    return (render_summary_answer(f"{prefix}{detail}"), "QUERY_OPEN_FALLBACK")
+    if any(phrase in query_text for phrase in ("能问什么", "可以问什么", "能回答什么", "能做什么")):
+        detail = render_open_fallback_detail("general")
+    elif "差距" in query_text:
+        detail = "你问前车还是后车？"
+    elif "套餐" in query_text and any(word in query_text for word in ("跑", "撑")):
+        detail = "你问的是轮胎寿命吗？请说轮胎还能撑几圈。"
+    else:
+        detail = {"pit": "你想问进站时机吗？", "weather": "你想问天气吗？",
+                  "damage": "你想问车损吗？", "penalty": "你想问处罚吗？"}.get(
+                      domain_hint, "没听明白，请再说一次。")
+    return render_summary_answer(detail), "QUERY_OPEN_FALLBACK"
 

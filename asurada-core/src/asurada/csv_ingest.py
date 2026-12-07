@@ -1,10 +1,19 @@
 from __future__ import annotations
 
 from .race_control import normalize_race_control
+from .fuel_consumption import fuel_number
 
 import csv
 from collections.abc import Iterator
 from pathlib import Path
+
+
+def _fuel_column(row, name, *, minimum=None):
+    try:
+        value = float(row[name])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return fuel_number(value, minimum=minimum)
 
 
 class LapCsvSource:
@@ -40,6 +49,11 @@ class LapCsvSource:
         tags = build_dynamic_tags(speed, throttle, brake, steer, g_lat, g_lon)
         ers_pct = min(max(float(row["ers_store_energy"]) / 4_000_000.0 * 100.0, 0.0), 100.0)
         lap_distance = float(row["lap_distance_m"])
+        tank = _fuel_column(row, "fuel_in_tank", minimum=0)
+        mfd = _fuel_column(row, "fuel_remaining_laps")
+        # The recorder writes zeros for both columns when it lacks a CarStatus sample.
+        if not tank and not mfd:
+            tank = mfd = None
 
         return {
             "session_uid": f"csv-{self.path.stem}",
@@ -56,7 +70,7 @@ class LapCsvSource:
                 "lap": int(row["lap_number"]),
                 "gap_ahead_s": None,
                 "gap_behind_s": None,
-                "fuel_laps_remaining": float(row["fuel_remaining_laps"]),
+                "fuel_laps_remaining": None,  # This recorder column is MFD, not absolute endurance.
                 "ers_pct": ers_pct,
                 "drs_available": row["drs"] == "1",
                 "speed_kph": speed,
@@ -80,7 +94,10 @@ class LapCsvSource:
                 "steer": steer,
                 "gear": int(row["gear"]),
                 "rpm": int(row["rpm"]),
-                "fuel_in_tank": float(row["fuel_in_tank"]),
+                "fuel_in_tank": tank,
+                "raw_fuel_laps_remaining": mfd,
+                # total_laps describes this lap file, not the race distance in the game.
+                "fuel_race_distance_known": False,
                 "ers_store_energy": float(row["ers_store_energy"]),
                 "ers_deploy_mode": int(row["ers_deploy_mode"]),
                 "g_force_lateral": g_lat,

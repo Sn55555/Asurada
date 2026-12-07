@@ -24,6 +24,7 @@ from phase3_voice_regression import make_state,make_strategy_decision
 mode=os.environ['TEST_SPEECH_ROLE']
 client=AsuradaApp(AppConfig()).voice_output if mode=='core' else make_voice_output(backend_factory=lambda:(_ for _ in ()).throw(AssertionError('local player constructed')))
 state=make_state()
+state.player.ers_pct = 5.0
 code,priority=('ERS_LOW',60) if mode=='core' else ('LOW_FUEL',95)
 decision=make_strategy_decision(state=state,code=code,priority=priority,title=code,detail='')
 with SpeechOutputDriver(client):result=client.emit(decision,state=state,render=False)
@@ -52,6 +53,7 @@ def run():
             while len(backend._handles)<2 and time.monotonic()<end:time.sleep(.01)
             checks['owner_clock_advances_without_clients']=len(backend._handles)==2 and service.output._active_envelope.job.action_code=='LOW_FUEL'
             client=SharedSpeechClient(path);state=make_state()
+            state.player.ers_pct = 5.0
             old_client=SharedSpeechClient(path).bind_delivery(speech_time())
             client.emit_control_query_bundle(state=state,bundle={'structured_query':{'query_kind':'stop'},'input_event':build_snapshot_query_input_event(state=state,query_kind='stop').to_dict()},render=False)
             checks['remote_stop_clears_owner_queue']=service.output._active_envelope is None and service.output._pending_envelope is None
@@ -61,7 +63,8 @@ def run():
                 checks['other_client_old_work_rejected']=False
             except RuntimeError as exc:
                 checks['other_client_old_work_rejected']='speech_cancelled_by_stop_barrier' in str(exc) and len(backend._handles)==count
-            decision=make_strategy_decision(state=state,code='ERS_LOW',priority=60,title='ers',detail='')
+            state.safety_car = 'FULL'
+            decision=make_strategy_decision(state=state,code='SAFETY_CAR',priority=130,title='Safety car',detail='')
             request=dict(version='speech-ipc-v1',request_id='same-request',expires_at=time.time()+1.,method='emit',params=dict(state=client._state(state,decision),messages=[m.__dict__ for m in decision.messages],debug=decision.debug))
             request['produced_at_monotonic']=speech_time()
             def wire(payload):

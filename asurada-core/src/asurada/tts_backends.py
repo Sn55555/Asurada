@@ -243,6 +243,13 @@ class VoiceSidecarSpeechBackend(SpeechBackend):
 
 
 def resolve_default_speech_backend() -> SpeechBackend:
+    from pathlib import Path
+    selected = os.getenv("ASURADA_TTS_BACKEND", "").strip().lower()
+    configured = os.getenv("ASURADA_RACE_VOICE_PACK")
+    pack = Path(configured).expanduser() if configured else Path.home()/".asurada/voice/race-current"
+    if selected == "race_cache" or (not selected and (configured or (pack/"catalog.json").is_file())):
+        from .race_voice import RaceVoice
+        return RaceVoice(pack, os.getenv("ASURADA_RACE_VOICE_LANGUAGE", "zh"))
     backend = _resolve_platform_speech_backend()
     root = os.getenv("ASURADA_PERSONALITY_VOICE_DIR")
     if root and backend.audible:

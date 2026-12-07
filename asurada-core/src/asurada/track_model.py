@@ -33,6 +33,9 @@ class CornerApex:
     distance_m: float
     window_m: float
     recommended_gear: int | None = None
+    exit_gear: int | None = None
+    exit_shift_m: float | None = None
+    entry_gear_by_m: float | None = None
 
 
 @dataclass
@@ -137,6 +140,9 @@ def load_track_profile(track_name: str) -> TrackProfile | None:
                 name=item["name"],
                 distance_m=float(item["distance_m"]),
                 window_m=float(item["window_m"]),
+                exit_gear=item.get("exit_gear"),
+                exit_shift_m=item.get("exit_shift_m"),
+                entry_gear_by_m=item.get("entry_gear_by_m"),
                 recommended_gear=(
                     int(item["recommended_gear"])
                     if item.get("recommended_gear") is not None

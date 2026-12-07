@@ -88,6 +88,10 @@ DEFAULT_RESOURCE_RISK_REPORTS = {
     / "dynamics_risk"
     / "dynamics_risk_baseline_report.json",
 }
+DEFAULT_ATTACK_REPORTS = {
+    name: PROJECT_ROOT / "training" / "reports" / f"{name}_baseline" / f"{name}_baseline_report.json"
+    for name in ("attack_opportunity", "front_attack_commit")
+}
 DEFAULT_DEFENCE_COST_REPORT = (
     PROJECT_ROOT / "training" / "reports" / "defence_cost_baseline" / "defence_cost_baseline_report.json"
 )
@@ -500,6 +504,7 @@ class ResourceRiskModelRuntime:
 
     def _categorical_columns(self) -> list[str]:
         known = {
+            "actor_view", "official_gap_confidence_ahead",
             "session_type",
             "timing_mode",
             "timing_support_level",
@@ -632,6 +637,12 @@ def build_runtime_feature_row(*, state: SessionState, context: ContextProfile) -
     return {
         "session_time_s": raw.get("session_time_s"),
         "gap_closing_rate_behind": context.gap_closing_rate_behind,
+        "gap_closing_rate_ahead": context.gap_closing_rate_ahead,
+        "official_gap_confidence_ahead": raw.get("official_gap_confidence_ahead"),
+        "actor_view": "player",
+        "attack_zone_flag": int(context.track_usage in {"primary_overtake_deploy", "overtake_setup", "primary_ers_deploy"}
+                                or context.attack_setup_method not in (None, "", "none")
+                                or context.attack_commit_method not in (None, "", "none")),
         "next_two_segments": context.next_two_segments,
         "brake_phase_factor": context.brake_phase_factor,
         "throttle_phase_factor": context.throttle_phase_factor,

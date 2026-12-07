@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from ..attack_opportunity import front_target
+from ..attack_opportunity import attack_target
+from ..attack_tactics import selection_summary
 from ..response_composer import (
     Any,
     SessionState,
@@ -36,14 +37,17 @@ def _handle_front_gap(
 ) -> tuple[str, str]:
     domain = assess_domain(state)
     front_rival = _front_rival(state)
-    if domain.labels.attack_state == "unavailable":
+    if state.player.gap_ahead_s is None or (domain.labels.attack_state == "unavailable" and selection_summary(state) is None):
         return (
             render_unavailable_answer("前车时差", "当前不能可靠判断进攻距离。"),
             "QUERY_FRONT_GAP",
         )
     front_name = front_rival.name if front_rival is not None else "前车"
     gap = state.player.gap_ahead_s
-    if domain.labels.attack_state == "available":
+    selected = selection_summary(state)
+    if selected is not None:
+        verdict = selected
+    elif domain.labels.attack_state == "available":
         verdict = "前车已经进直接进攻观察窗口。"
     elif gap <= domain.thresholds["rival_gap_attack"]:
         verdict = "前车正在进入可施压距离。"
@@ -53,9 +57,9 @@ def _handle_front_gap(
     gap_quality = _gap_quality_hint(front_rival, "ahead")
     rival_pressure = _rival_pressure_hint(front_rival)
     return (
-        render_verdict_with_numbers(
-            verdict,
+        render_summary_answer(
             f"前车 {front_name} 领先 {gap:.3f} 秒。",
+            verdict,
             drs_hint,
             gap_quality,
             rival_pressure,
@@ -72,6 +76,11 @@ def _handle_front_rival_drs_status(
     primary_message: StrategyMessage | None = None,
     schema_metadata: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
+    from ..drs_radio import drs_question, drs_words
+
+    intent = drs_question((schema_metadata or {}).get("query_text", ""))
+    if intent == ("allowed", "front"):
+        return drs_words(state, *intent)[0], "QUERY_FRONT_RIVAL_DRS_STATUS"
     front_rival = _front_rival(state)
     if front_rival is None:
         return (
@@ -114,9 +123,9 @@ def _handle_rear_gap(
     gap_quality = _gap_quality_hint(rear_rival, "behind")
     rival_pressure = _rival_pressure_hint(rear_rival)
     return (
-        render_verdict_with_numbers(
-            verdict,
+        render_summary_answer(
             f"后车 {rear_name} 落后 {gap:.3f} 秒。",
+            verdict,
             gap_quality,
             rival_pressure,
         ),
@@ -132,6 +141,11 @@ def _handle_rear_rival_drs_status(
     primary_message: StrategyMessage | None = None,
     schema_metadata: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
+    from ..drs_radio import drs_question, drs_words
+
+    intent = drs_question((schema_metadata or {}).get("query_text", ""))
+    if intent == ("allowed", "rear"):
+        return drs_words(state, *intent)[0], "QUERY_REAR_RIVAL_DRS_STATUS"
     rear_rival = _rear_rival(state)
     if state.player.gap_behind_s is None:
         return (
@@ -168,6 +182,8 @@ def _handle_attack_or_defend_summary(
         detail = f"当前更偏向进攻，因为 {primary_message.detail}"
     elif assess_domain(state).labels.defend_state == "urgent":
         detail = f"当前更偏向防守，后车差距只有 {gap_behind:.3f} 秒。"
+    elif selection_summary(state) is not None:
+        detail = selection_summary(state)
     elif assess_domain(state).labels.attack_state == "available":
         detail = f"当前更偏向进攻，前车差距 {gap_ahead:.3f} 秒且 DRS 可用。"
     else:
@@ -202,6 +218,8 @@ def _handle_attack_defend_tradeoff(
         detail = f"当前防守代价更低，因为{rear_reason} 贸然进攻更容易把位置暴露出去。"
     elif assess_domain(state).labels.defend_state == "urgent":
         detail = f"当前防守代价更低，因为后车已经压到 {gap_behind:.3f} 秒内，贸然进攻更容易把位置暴露出去。"
+    elif selection_summary(state) is not None:
+        detail = selection_summary(state)
     elif front_reason and "等待窗口自然变化" in front_reason:
         detail = f"当前进攻代价不低，因为{front_reason}"
     elif assess_domain(state).labels.attack_state == "available" and assess_domain(state).labels.defend_state == "clear":
@@ -267,6 +285,9 @@ def _handle_attack_outcome_projection(
     primary_message: StrategyMessage | None = None,
     schema_metadata: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
+    selection = selection_summary(state)
+    if selection is not None:
+        return render_summary_answer(selection), "QUERY_ATTACK_OUTCOME_PROJECTION"
     domain = assess_domain(state)
     gap_ahead = state.player.gap_ahead_s
     gap_behind = state.player.gap_behind_s
@@ -342,7 +363,7 @@ def _handle_why_not_attack(
     domain = assess_domain(state)
     context = (schema_metadata or {}).get("semantic_metadata", {})
     target = context.get("strategy_follow_up_target") or {}
-    current_front = front_target(state)
+    current_front = attack_target(state)
     if target.get("ambiguous"):
         return "你问的是前车进攻，还是进站？", "QUERY_WHY_NOT_ATTACK"
     if target.get("expired"):
@@ -354,6 +375,10 @@ def _handle_why_not_attack(
         return "前车身份没有确认。等前车和时差都能核对，再评估。", "QUERY_WHY_NOT_ATTACK"
     if primary_message is not None and primary_message.code == "ATTACK_WINDOW":
         return (render_conclusion_with_reason("当前已经给出进攻窗口", primary_message.detail), "QUERY_WHY_NOT_ATTACK")
+    if selection_summary(state) is not None:
+        if primary_message and primary_message.code not in {"NONE", "ATTACK_WINDOW"}:
+            return f"当前优先处理{primary_message.title}。", "QUERY_WHY_NOT_ATTACK"
+        return selection_summary(state), "QUERY_WHY_NOT_ATTACK"
     gap = state.player.gap_ahead_s
     drs = "有" if state.player.drs_available else "没有"
     front_rival = _front_rival(state)

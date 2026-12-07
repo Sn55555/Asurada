@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .models import SessionState
+from .vehicle_contact import CONTACT_LINES
 
 
 @dataclass
@@ -33,6 +34,7 @@ class SessionModeRouter:
         "TYRE_DAMAGE",
         "TYRE_WEAR_ALERT",
         "FRONT_WING_DAMAGE",
+        *CONTACT_LINES,
     }
     _RACE_NO_TIMING = {
         "NONE",
@@ -46,8 +48,9 @@ class SessionModeRouter:
         "TYRE_DAMAGE",
         "TYRE_WEAR_ALERT",
         "FRONT_WING_DAMAGE",
+        *CONTACT_LINES,
     }
-    _QUALI_ACTIONS = {"NONE", "LOCAL_YELLOW", "DYNAMICS_UNSTABLE", "TYRE_DAMAGE", "TYRE_WEAR_ALERT", "FRONT_WING_DAMAGE"}
+    _QUALI_ACTIONS = {"NONE", "LOCAL_YELLOW", "DYNAMICS_UNSTABLE", "TYRE_DAMAGE", "TYRE_WEAR_ALERT", "FRONT_WING_DAMAGE", *CONTACT_LINES}
     _RESULT_LIKE_ACTIONS = {"NONE"}
 
     def resolve(self, state: SessionState) -> SessionRoute:

@@ -133,11 +133,13 @@ class CaptureReplayRuntime:
             print(f"  - {name}: {body_samples[name]}")
         if self.state_store.latest is not None:
             latest = self.state_store.latest
+            fuel = latest.player.fuel_laps_remaining
+            fuel_display = "unknown" if fuel is None else f"{fuel:.1f}"
             print("[ASURADA][CAPTURE] latest normalized state")
             print(
                 "  - "
                 f"track={latest.track}, lap={latest.lap_number}, pos={latest.player.position}, "
-                f"speed={latest.player.speed_kph:.0f}, fuel_laps={latest.player.fuel_laps_remaining:.1f}, "
+                f"speed={latest.player.speed_kph:.0f}, fuel_laps={fuel_display}, "
                 f"ers={latest.player.ers_pct:.0f}, tags={latest.player.status_tags}"
             )
         summary_path = self.logger.directory / "capture_summary.json"

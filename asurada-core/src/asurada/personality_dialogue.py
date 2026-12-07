@@ -9,53 +9,48 @@ import time
 from .battle_speech import battle_line
 from .interaction import SpeechJob
 from .output_contracts import CAUTION_SPEECH_CODES, _SpeechEnvelope
-from .personality_runtime import POSITIVE_EVENTS, personality_enabled
+from .personality_runtime import POSITIVE_EVENTS, RACE_SESSIONS, personality_enabled
 from .personality_setback import SETBACK_LINES
 from .personality_pit_advice import PersonalityPitAdvice, TyreObservation, safe_pit_follow_up, tyre_observation
 from .persona_registry import get_default_persona
+from .tv_conversation import CHAMPIONSHIP, GOAL_SCENE, conversation_scene, scene_metadata, scene_words
+from .tv_dialogue import tv_dialogue_line
+from .tv_race_radio import in_first_stop_window, race_radio_line
 
 TONE_LINES = {
     "firm": "注意。",
     "concerned": "稳住。",
 }
+H3_RACE_GOAL_LINES = {
+    "choice": ("目前前后都有余量。是继续追领先车，还是守住第二？你决定。",
+               "前後に余裕がある。首位を追うか、二位を守るか。君が決めてくれ。"),
+    "third": ("目前前后都有余量。是继续往前追，还是守住第三？你决定。",
+              "前後に余裕がある。前を追うか、三位を守るか。君が決めてくれ。"),
+    "wait": ("明白，你要争冠。前车还远，我建议先追近。是否进攻，你决定。",
+             "優勝を狙うんだな。前の車はまだ遠い。まず差を詰めよう。仕掛けるかは君が決めてくれ。"),
+    "watch": ("明白，你要争冠。我会盯着前车。什么时候进攻，由你决定。",
+              "優勝を狙うんだな。前の車は私が見る。仕掛けるタイミングは君が決めてくれ。"),
+    "hold": ("明白，先守住现在的位置。我盯后车。",
+             "了解。今の順位を守ろう。後ろの車は私が見る。"),
+}
 HUMOR_LINES = {
-    "banter": ("我负责算清楚，你负责让我重新计算。", "我有幽默感，只是默认静音。"),
-    "memory_overtake": ("还记得我们之前那次超车吗？那时我也算得很忙。",),
-    "memory_fastest_lap": ("我们之前刷过最快圈。我的计时器还记得。",),
-    "timer_joke": ("计时器申请休息。我驳回了。",),
-    "calculation_joke": ("好，下次我争取先算完。",),
+    "banter": ("我是你的搭档。", "一起全力以赴吧。"),
+    "memory_overtake": ("还记得我们一起超过那辆车吗？",),
+    "memory_fastest_lap": ("我们一起跑出过最快圈。",),
+    "timer_joke": ("我是机器。",),
+    "calculation_joke": ("我明白你的意思了。",),
 }
 EVENT_LINES = {
-    "overtake": (
-        ("超车成功，节奏很好。", "完成超车。干得好。"),
-        ("漂亮。超车成功，稳住节奏。", "超过去了。漂亮。"),
-        ("漂亮。我的计算总算跟上你的动作了。", "超过去了。好，少算一辆。"),
-        ("这次我承认，你动作够快。", "漂亮，隼人。这次我报得比你还慢。"),
-    ),
-    "fastest_lap": (
-        ("最快圈。干得好。", "刷出最快圈。漂亮。"),
-        ("漂亮，最快圈。这个节奏很好。", "最快圈拿到了。好样的。"),
-        ("最快圈。看来计时器也同意。", "漂亮，最快圈。这回计时器可以服气了。"),
-        ("最快圈，隼人。计时器这回没话说了。", "干得好，隼人。最快圈归你，计时归我。"),
-    ),
-    "minor_offtrack": (
-        ("刚才跑宽了，注意路线。", "注意赛道边界。刚才出去了。"),
-        ("我规划的路线里，没有赛道边界外那一段。", "刚才跑宽了。白线的位置没变。"),
-        ("看来你在探索赛道边界。记录完毕。", "赛道边界没跑，是我们跑宽了。"),
-        ("赛道边界的位置确认了。测量任务结束，回正题。", "隼人，边界检查结束。那条白线还在。"),
-    ),
-    "finish": (
-        ("比赛结束。干得好。", "完赛了，做得好。"),
-        ("到终点了。今天辛苦。", "收工。跑完了，干得好。"),
-        ("跑完了。我的计算终于可以休息了。", "到终点了。我把计算留给下一场。"),
-        ("完赛了，隼人。你可以休息了，我还得看数据。", "收工，隼人。今天最后一句，干得漂亮。"),
-    ),
+    "overtake": (("超车完成。",), ("超车完成。",), ("隼人，已经超过前车。",), ("隼人，已经超过前车。",)),
+    "fastest_lap": (("最快圈已更新。",), ("最快圈已更新。",), ("隼人，刚才那圈是最快圈。",), ("隼人，刚才那圈是最快圈。",)),
+    "minor_offtrack": (("刚才跑宽了。注意线路。",), ("刚才跑宽了。注意线路。",), ("隼人，注意赛道边界。",), ("隼人，注意赛道边界。",)),
+    "finish": (("比赛结束。",), ("比赛结束。",), ("隼人，我们到终点了。",), ("隼人，我们到终点了。",)),
 }
 PIT_WINDOW_LINES = (
     "建议评估本圈进站。",
-    "留意本圈，进站条件值得评估。",
-    "我的判断是，值得评估本圈进站。",
-    "我倾向评估本圈进站。先把条件确认清楚。",
+    "本圈可以考虑进站。",
+    "建议核对本圈进站条件。",
+    "隼人，确认本圈是否适合进站。",
 )
 PIT_FOLLOW_UP_LINES = {
     "insist": (
@@ -66,15 +61,15 @@ PIT_FOLLOW_UP_LINES = {
     ),
     "revise": (
         "新胎磨损正常。进站提醒取消。",
-        "换好了，新胎读数正常。刚才的进站提醒不用管了。",
+        "换胎确认。新胎磨损正常，取消进站提醒。",
         "隼人，新胎磨损正常。刚才的进站提醒取消。",
-        "新胎磨损正常，隼人。进站提醒取消，回到你的节奏。",
+        "隼人，新胎状态正常。取消进站提醒。",
     ),
     "admit": (
         "刚才判错了。磨损正常，先不进站。",
         "刚才是我看错了。这套胎还能跑，先不进站。",
         "隼人，刚才我判错了。磨损正常，留在赛道上。",
-        "这次算我的，隼人。磨损正常，先别进站。",
+        "隼人，我刚才的判断有误。磨损正常，先不进站。",
     ),
 }
 PIT_FOLLOW_UP_CODES = {
@@ -89,12 +84,19 @@ DRIVER_JOKES = {"计时器累了": "timer_joke", "你算慢了": "calculation_jo
 
 
 def _banter_text(text: str | None) -> str:
-    return (text or "").strip().strip("，。！？,.!?").strip()
+    spoken = (text or "").strip().strip("，。！？,.!?").strip()
+    return spoken.removeprefix("阿斯拉达").lstrip("，, ")
+
+
+def tv_reply_id(text: str | None) -> str | None:
+    scene = conversation_scene(text)
+    return scene.line_id if scene else None
 
 
 def banter_requested(text: str | None) -> bool:
     spoken = _banter_text(text)
-    return spoken in BANTER_PROMPTS or spoken in DRIVER_JOKES or spoken in JOKE_OPT_OUT
+    return (tv_reply_id(text) is not None or spoken in BANTER_PROMPTS
+            or spoken in DRIVER_JOKES or spoken in JOKE_OPT_OUT)
 
 
 def joke_opt_out_requested(text: str | None) -> bool:
@@ -120,6 +122,74 @@ class PersonalityDialogue:
         self.pit_advice = PersonalityPitAdvice()
         self.last_joke: str | None = None
         self.muted_jokes: set[str] = set()
+        self.answer_deadline = 0.0
+        self.prompt_id = None
+
+        self.recent_spoken = {}
+        self.hold_position_requested = False
+        self.offtracks = OrderedDict()
+        self.running_window = None
+        self.earlier_reference = None
+        self.last_gain = None
+        self.completed_gain_id = None
+        self.asked_championship = False
+
+    def pending_prompt(self):
+        return self.prompt_id if self.clock() < self.answer_deadline else None
+
+    def gate_open(self, scene, state, event):
+        gate = scene.gate
+        if gate == "car_ok":
+            from .tv_race_queries import _no_car_damage
+            return _no_car_damage(state.raw)
+        if gate in {"brake", "gears"}:
+            return event.get("assist_active") is True
+        if gate == "green":
+            from .tv_driving_cards import _green, _running
+            return _running(state) and _green(state)
+        if gate == "running":
+            window = self.running_window
+            return bool(window and state.personality and self._observed_moving(state)
+                        and 0 <= state.personality.clock_s - window[1] <= 1
+                        and state.personality.clock_s - window[0] >= 1.5)
+        if gate == "hold_memory":
+            return self.hold_position_requested
+        if gate == "recent_overtake":
+            hint = state.personality
+            return bool(hint and self.last_gain and 0 <= hint.clock_s - self.last_gain[1] <= 30)
+        if gate == "ahead":
+            return (state.player.position or 0) > 1 and (state.player.gap_ahead_s or 0) > 0
+        if gate == "repeated_offtrack":
+            return bool(state.personality and sum(0 <= state.personality.clock_s - t <= 90 for t in self.offtracks.values()) >= 2)
+        if gate == "earlier_braking":
+            ref = self.earlier_reference
+            return bool(ref and ref[:2] == (state.track, state.lap_number) and self.clock() - ref[2] <= 12)
+        if gate in {"warning", "yellow_warning", "coaching", "report"}:
+            return self.clock() - self.recent_spoken.get(gate, float("-inf")) <= 30
+        return not gate
+
+    @staticmethod
+    def _observed_moving(state):
+        raw = state.raw
+        damage = raw.get("engine_components_damage_pct")
+        return (raw.get("session_type") in RACE_SESSIONS and raw.get("result_status") == 2
+                and raw.get("pit_status_code") == 0 and not raw.get("session_paused")
+                and isinstance(damage, dict) and type(damage.get("ice")) in (int, float) and 0 <= damage["ice"] < 100
+                and raw.get("engine_blown") is False and raw.get("engine_seized") is False
+                and type(state.player.speed_kph) in (int, float) and 30 <= state.player.speed_kph < 450)
+
+    def race_goal_due(self, state):
+        hint = state.personality
+        return (self.last_gain is not None and self.completed_gain_id == self.last_gain[0]
+                and not self.asked_championship and not self.hold_position_requested
+                and 8 <= hint.clock_s - self.last_gain[1] <= 25 and hint.stage >= 2
+                and not hint.opportunity and not self.pending_prompt()
+                and hint.tone in {"calm", "excited"} and hint.concern * self.profile.empathy < .25
+                and state.raw.get("session_type") in RACE_SESSIONS and state.raw.get("result_status") == 2
+                and state.total_laps > 0 and state.total_laps / 2 <= state.lap_number < state.total_laps - 1
+                and state.player.position in (2, 3) and self.last_gain[2] == state.player.position
+                and (state.player.gap_ahead_s or 0) >= 2.5
+                and (state.player.gap_behind_s or 0) >= 2.5)
 
     @property
     def humor_enabled(self) -> bool:
@@ -133,6 +203,8 @@ class PersonalityDialogue:
         if type(quiet) is not bool or humor not in ("off", "low", "normal"):
             raise ValueError("invalid_personality_preferences")
         self.quiet, self.humor_level = quiet, humor
+        if quiet:
+            self.answer_deadline = 0.0
         return {"quiet": self.quiet, "humor": self.humor_level, "humor_enabled": self.humor_enabled}
 
     def suppresses_job(self, job: SpeechJob) -> bool:
@@ -182,15 +254,35 @@ class PersonalityDialogue:
         if not self.enabled or self.quiet or not self.context_current(state, live=live):
             return None
         hint = state.personality
+        line_id = None
+        scene = None
         if direct:
-            if (not self.humor_enabled or hint.stage < 2 or hint.opportunity in SETBACK_LINES
-                    or hint.concern * self.profile.empathy >= .25):
+            spoken = _banter_text(event.get("query_text"))
+            scene = conversation_scene(event.get("query_text"), self.pending_prompt())
+            line_id = scene.line_id if scene else None
+            if hint.opportunity in SETBACK_LINES or hint.concern * self.profile.empathy >= .25:
                 return None
-            kind = DRIVER_JOKES.get(_banter_text(event.get("query_text")), "banter")
+            if scene and (hint.stage < scene.stage or scene.playful and not self.humor_enabled):
+                return None
+            if scene and (not self.gate_open(scene, state, event)
+                          or scene.required_prompt and scene.required_prompt != self.pending_prompt()):
+                return None
+            if scene and scene.finish and (state.raw.get("session_type") not in RACE_SESSIONS
+                    or state.raw.get("result_status") != 3 or scene.finish == "won" and state.player.position != 1):
+                return None
+            if line_id is None and (not self.humor_enabled or hint.stage < 2):
+                return None
+            kind = line_id or DRIVER_JOKES.get(spoken, "banter")
+            action_code = "QUERY_TV_DIALOGUE" if line_id else "PERSONALITY_BANTER"
             identity = str(event["request_id"])
             if (kind == "banter" and self.humor_level == "normal"
                     and hint.stage >= 3 and hint.memory_kind in {"overtake", "fastest_lap"}):
                 kind = "memory_" + hint.memory_kind
+        elif self.race_goal_due(state):
+            scene = GOAL_SCENE
+            line_id = kind = CHAMPIONSHIP
+            identity = f"{hint.session_uid}:{hint.session_epoch}:championship-question"
+            action_code = "PERSONALITY_RACE_GOAL"
         else:
             kind = hint.opportunity
             identity = hint.event_id
@@ -199,6 +291,7 @@ class PersonalityDialogue:
                 return None
             if kind == "finish" and not self.humor_enabled:
                 return None
+            action_code = "PERSONALITY_" + kind.upper()
         if identity in self.seen:
             return None
         if len(self.seen) >= 512:
@@ -211,14 +304,24 @@ class PersonalityDialogue:
             event_stage = min(event_stage, 1)
             humor_interval, repeat_interval = 90, 240
         setback = kind in SETBACK_LINES
-        humorous = not setback and (kind not in EVENT_LINES or event_stage >= (2 if kind == "finish" else 1))
-        if self.last_optional is not None and now - self.last_optional < 8:
+        humorous = scene.playful if scene else (
+            not setback and (kind not in EVENT_LINES or event_stage >= (2 if kind == "finish" else 1)))
+        if line_id is None and self.last_optional is not None and now - self.last_optional < 8:
             return None
         if humorous and (self.last_humor is not None and now - self.last_humor < humor_interval
                 or kind in self.last_by_kind and now - self.last_by_kind[kind] < repeat_interval):
             return None
-        lines = (SETBACK_LINES[kind],) if setback else (
-            EVENT_LINES[kind][event_stage] if kind in EVENT_LINES else HUMOR_LINES[kind])
+        if line_id:
+            original = tv_dialogue_line(line_id)
+            if original.needs_review:
+                return None
+            lines = (scene_words(scene)[0],)
+        elif setback:
+            lines = (SETBACK_LINES[kind],)
+        elif kind in EVENT_LINES:
+            lines = EVENT_LINES[kind][event_stage]
+        else:
+            lines = HUMOR_LINES[kind]
         if kind == "finish" and self.profile.pride < .5:
             lines = ("完赛了，做得好。",)
         if humorous:
@@ -229,6 +332,24 @@ class PersonalityDialogue:
         variant_key = f"{kind}:H{event_stage}"
         line_index = self.next_line.get(variant_key, 0)
         line = lines[line_index % len(lines)]
+        tv_metadata = scene_metadata(scene) if scene else {}
+        h3_goal = None
+        if hint.stage >= 3 and line_id == CHAMPIONSHIP and not direct:
+            h3_goal = "choice" if state.player.position == 2 else "third"
+        elif hint.stage >= 3 and direct and line_id == "tv36-130957" and scene.required_prompt == CHAMPIONSHIP:
+            gap = state.player.gap_ahead_s
+            h3_goal = "wait" if gap is not None and gap >= 2.5 else "watch"
+        elif hint.stage >= 3 and direct and scene and scene.remember_hold and scene.required_prompt == CHAMPIONSHIP:
+            h3_goal = "hold"
+        if h3_goal:
+            line, japanese = H3_RACE_GOAL_LINES[h3_goal]
+            tv_metadata.update(tv_dialogue_use="adapted", tv_dialogue_zh=line, tv_dialogue_ja=japanese)
+        if not direct and line_id == CHAMPIONSHIP:
+            tv_metadata["tv_goal_gain_id"] = self.last_gain[0]
+        if not direct and not scene:
+            line, tv_metadata = race_radio_line(kind, line)
+            if humorous and line in self.muted_jokes:
+                return None
         return _SpeechEnvelope(
             job=SpeechJob(
                 output_event_id=output_id(),
@@ -237,13 +358,17 @@ class PersonalityDialogue:
                 request_id=identity,
                 snapshot_binding_id=str(event.get("snapshot_binding_id") or hint.snapshot_id),
                 source_kind="query_response" if direct else "personality_optional",
-                action_code="PERSONALITY_BANTER" if direct else "PERSONALITY_" + kind.upper(),
+                action_code=action_code,
                 priority=0,
                 speak_text=line,
                 cancelable=True,
                 persona_id=persona.persona_id,
                 voice_profile_id=persona.voice_profile_id,
-                metadata={"personality": {"opportunity": kind, "humorous": humorous, "stage": hint.stage,
+                metadata={**tv_metadata,
+                          **({"tv_dialogue_opens_reply": True} if scene and scene.opens else {}),
+                          **({"tv_dialogue_prompt_id": scene.required_prompt} if scene and scene.required_prompt else {}),
+                          **({"driver_chose_hold": True} if scene and scene.remember_hold else {}),
+                          "personality": {"opportunity": kind, "humorous": humorous, "stage": hint.stage,
                                           "event_id": identity, "tone": tone},
                           "optional_personality": True, "personality_clock": now,
                           "personality_variant_key": variant_key,
@@ -266,6 +391,19 @@ class PersonalityDialogue:
             return
         hint = state.personality
         fresh = not live or 0 <= self.wall_clock() * 1000 - state.source_timestamp_ms <= 1000
+        if fresh and hint and hint.matches(state) and self._observed_moving(state):
+            then = self.running_window
+            begin = then[0] if then and 0 <= hint.clock_s - then[1] <= 3 else hint.clock_s
+            self.running_window = (begin, hint.clock_s)
+        else:
+            self.running_window = None
+        if fresh and hint and hint.matches(state) and hint.event_id:
+            if hint.opportunity == "minor_offtrack" and hint.event_id not in self.offtracks:
+                self.offtracks[hint.event_id] = hint.clock_s
+                if len(self.offtracks) > 4:
+                    self.offtracks.popitem(last=False)
+            if hint.opportunity == "overtake" and (not self.last_gain or self.last_gain[0] != hint.event_id):
+                self.last_gain = (hint.event_id, hint.clock_s, state.player.position)
         self.pit_advice.observe(tyre_observation(state) if hint is not None and hint.matches(state) and fresh else None)
 
     def pit_original_metadata(self) -> dict:
@@ -284,6 +422,10 @@ class PersonalityDialogue:
         hint = state.personality
         stage = 0 if self.quiet else hint.stage
         code = PIT_FOLLOW_UP_CODES[kind]
+        line = PIT_FOLLOW_UP_LINES[kind][stage]
+        tv_metadata = {}
+        if kind == "insist" and in_first_stop_window(state):
+            line, tv_metadata = race_radio_line("pit_insist", line)
         return _SpeechEnvelope(
             job=SpeechJob(
                 output_event_id=output_id(),
@@ -294,11 +436,11 @@ class PersonalityDialogue:
                 source_kind="strategy_broadcast",
                 action_code=code,
                 priority=50,
-                speak_text=PIT_FOLLOW_UP_LINES[kind][stage],
+                speak_text=line,
                 cancelable=True,
                 persona_id=persona.persona_id,
                 voice_profile_id=persona.voice_profile_id,
-                metadata={"pit_follow_up": kind, "repeatable": False,
+                metadata={**tv_metadata, "pit_follow_up": kind, "repeatable": False,
                           "personality": {"tone": "firm", "stage": stage}},
             ),
             interaction_input_event=event,
@@ -306,7 +448,27 @@ class PersonalityDialogue:
         )
 
     def completed(self, job: SpeechJob) -> None:
+        if job.metadata.get("tv_dialogue_opens_reply"):
+            self.prompt_id = job.metadata["tv_dialogue_id"]
+            self.answer_deadline = self.clock() + 30
+        if job.metadata.get("driver_chose_hold"):
+            self.hold_position_requested = True
+        if job.metadata.get("experience_kind") == "brake_habit":
+            comparison = job.metadata.get("experience_context") or {}
+            self.earlier_reference = ((comparison.get("track"), comparison.get("lap"), self.clock())
+                                      if comparison.get("direction") == "更早" else None)
+        if job.action_code in CAUTION_SPEECH_CODES or job.action_code in {"LOCAL_YELLOW", "SAFETY_CAR", "DYNAMICS_UNSTABLE"}:
+            self.recent_spoken["warning"] = self.clock()
+        if job.action_code == "LOCAL_YELLOW":
+            self.recent_spoken["yellow_warning"] = self.clock()
+        if job.source_kind in {"brake_point_assist", "corner_gear_assist"} or job.action_code.startswith("ATTACK_MODE_"):
+            self.recent_spoken["coaching"] = self.clock()
+        if job.source_kind == "query_response" and job.metadata.get("query_kind") in {
+                "tyre_status", "fuel_status", "front_gap", "rear_gap", "ers_status", "race_position", "damage_status"}:
+            self.recent_spoken["report"] = self.clock()
         spoken = job.metadata.get("personality") or {}
+        if spoken.get("opportunity") == "overtake" and self.last_gain and self.last_gain[0] == spoken.get("event_id"):
+            self.completed_gain_id = spoken["event_id"]
         if spoken.get("battle"):
             self.battle_history[spoken["battle"]] = spoken
         if job.metadata.get("joke_line") and job.metadata["joke_line"] not in self.muted_jokes:
@@ -319,6 +481,9 @@ class PersonalityDialogue:
             self.pit_advice.retire()
 
     def started(self, job: SpeechJob) -> None:
+        self.answer_deadline = 0.0
+        if job.metadata.get("tv_dialogue_id") == CHAMPIONSHIP:
+            self.asked_championship = True
         if job.metadata.get("pit_follow_up") == "insist":
             self.pit_advice.insisted = True
         if job.metadata.get("optional_personality"):
@@ -334,6 +499,15 @@ class PersonalityDialogue:
             self.last_by_kind[kind] = now
 
     def bind(self, *, replay: bool) -> None:
+        self.answer_deadline = 0.0
+        self.recent_spoken.clear()
+        self.hold_position_requested = False
+        self.offtracks.clear()
+        self.running_window = None
+        self.earlier_reference = None
+        self.last_gain = None
+        self.completed_gain_id = None
+        self.asked_championship = False
         self.battle_history.clear()
         self.pit_advice = PersonalityPitAdvice()
         self.last_joke = None

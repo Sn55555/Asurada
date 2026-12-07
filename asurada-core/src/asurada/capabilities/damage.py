@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ..assessment import valid_percentage
 from ..wheel_telemetry import tyre_alert
 from ..response_composer import (
     Any,
@@ -106,6 +107,24 @@ def _handle_engine_damage_status(
     primary_message: StrategyMessage | None = None,
     schema_metadata: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
+    question = str((schema_metadata or {}).get("query_text") or "")
+    if any(phrase in question for phrase in ("怎么了", "注意什么", "怎么开", "怎么办")):
+        raw = state.raw
+        if raw.get("engine_blown") is True or raw.get("engine_seized") is True:
+            return "引擎已经报告机械故障，收油，按游戏里的故障提示处理。", "QUERY_ENGINE_DAMAGE_STATUS"
+        damage_pct = valid_percentage(raw.get("engine_damage_pct"))
+        if damage_pct is None or (damage_pct == 0 and raw.get("engine_components_damage_pct") == {}):
+            return "引擎损伤读数暂不可用。", "QUERY_ENGINE_DAMAGE_STATUS"
+        detail = f"引擎损伤 {damage_pct:g}%。"
+        rpm = raw.get("rpm")
+        if (isinstance(rpm, (float, int)) and rpm >= 1000
+                and raw.get("engine_blown") is False and raw.get("engine_seized") is False):
+            detail += "目前仍在运转。"
+        if damage_pct >= 35:
+            detail += "出弯稍早升挡，直道别长时间顶着限转器。留意加速是否明显变弱。"
+        else:
+            detail += "保持正常换挡节奏，留意后续故障提示。"
+        return detail, "QUERY_ENGINE_DAMAGE_STATUS"
     damage = _damage_snapshot(state)
     detail = render_engine_damage_detail(
         engine_damage_pct=int(damage["engine"]),

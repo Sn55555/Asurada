@@ -15,6 +15,7 @@ from .conversation_context import ConversationContext
 from .llm_evidence import InvalidLlmEvidence, evidence_fields, validate_evidence
 from .llm_response_schema import LlmResponse, coerce_llm_response
 from .llm_claims import CLAIM_UNITS
+from .ollama_race_brief import QUERIES as BRIEF_QUERIES, race_brief, decode_brief
 from .answer_policy import render_racing_response
 from .models import SessionState, StrategyMessage
 from .persona_registry import build_llm_persona_instructions, get_default_persona, get_persona
@@ -108,7 +109,96 @@ class CommandLlmExplainerBackend:
         return json.loads(payload)
 
 
-class OpenAiResponsesLlmExplainerBackend:
+class _ExplainerPrompt:
+    persona_id: str
+
+    def _instructions(self, request: LlmExplainerRequest) -> str:
+        return build_llm_persona_instructions(
+            self.persona_id,
+            interaction_mode=request.interaction_mode,
+        ) + "\n比赛解释的 reason_fields 必须从 available_evidence_refs 选择实际依据；没有依据时返回 unsupported 或 needs_clarification。数值使用 claims 声明，answer_text 用 {{id}} 占位，程序自动添加数值和单位。claims 每项包含 id、operation(value 或 difference)、refs、value、unit、precision(0至3)，difference 按 refs[0]-refs[1] 计算。metadata.request_id 回传输入 request_id。没有数值时 claims 为空。needs_clarification 的 claims 必须为空，metadata.clarification_field 可为 query_scope、lap_selection、segment_selection，程序根据该字段生成澄清问题；不得在澄清中输出比赛结论。"
+
+    def _input_text(self, request: LlmExplainerRequest) -> str:
+        return json.dumps(
+            {
+                "task": request.interaction_mode,
+                "query_kind": request.query_kind,
+                "interaction_mode": request.interaction_mode,
+                "normalized_query_text": request.normalized_query_text,
+                "route_reason": request.route_reason,
+                "state_summary": request.state_summary,
+                "available_evidence_refs": sorted(evidence_fields(request.state_summary)),
+                "numeric_claim_units": CLAIM_UNITS,
+                "request_id": request.request_id,
+                "metadata": request.metadata,
+            },
+            ensure_ascii=False,
+        )
+
+
+class OllamaLlmExplainerBackend(_ExplainerPrompt):
+    """Use the local text model through the same deadlines and racing evidence checks."""
+
+    name = "ollama_llm_explainer"
+
+    def __init__(self):
+        self.model = os.getenv("ASURADA_OLLAMA_MODEL") or "qwen3:8b"
+        self.persona_id = get_persona(os.getenv("ASURADA_LLM_PERSONA_ID")).persona_id
+
+    def _companion_messages(self, request):
+        rules = build_llm_persona_instructions(self.persona_id, interaction_mode="companion_chat")
+        messages = [{"role": "system", "content": rules + (
+            " 称车手为隼人。像车手身边的搭档那样直接回答，用一两句具体的话。"
+            "只有询问实时车况时才提没有遥测。不要声称看过一圈、保存了约定或执行了操作。"
+        )}]
+        examples = request.metadata.get("tv_dialogue_examples")
+        if examples:
+            messages[0]["content"] += "\n角色对白参考（虚构场景）：" + json.dumps(examples, ensure_ascii=False)
+        history = request.state_summary.get("conversation_snapshot") or {}
+        replies = {r["request_id"]: r for r in history.get("recent_responses", [])
+                   if r.get("metadata", {}).get("delivery_status") in {"completed", "displayed"}}
+        for turn in history.get("recent_user_queries", []):
+            if turn.get("request_id") == request.request_id:
+                continue
+            if turn.get("transcript_text"):
+                messages.append({"role": "user", "content": turn["transcript_text"]})
+            reply = replies.get(turn.get("request_id"))
+            if reply and reply.get("speak_text"):
+                messages.append({"role": "assistant", "content": reply["speak_text"]})
+        messages.append({"role": "user", "content": request.normalized_query_text})
+        return messages
+
+    def explain(self, request):
+        return self.explain_with_context(request, context=TaskContext.start(request.request_id, request.timeout_ms))
+
+    def explain_with_context(self, request, *, context):
+        companion = request.interaction_mode == "companion_chat"
+        body = {"model": self.model, "stream": False, "think": False,
+                "options": {"temperature": 0.2, "num_predict": 160 if companion else 256}}
+        brief_paths = None
+        if companion:
+            body["messages"] = self._companion_messages(request)
+        elif request.query_kind in BRIEF_QUERIES and request.state_summary.get("state_snapshot"):
+            body["messages"], body["format"], brief_paths = race_brief(request)
+            body["options"].update(temperature=0, num_predict=128)
+        else:
+            body["format"] = _LLM_RESPONSE_JSON_SCHEMA
+            body["messages"] = [{"role": "system", "content": self._instructions(request)},
+                                {"role": "user", "content": self._input_text(request)}]
+        result = request_json("http://127.0.0.1:11434/api/chat", method="POST", body=body,
+                              context=context, timeout_ms=request.timeout_ms, propagate_budget=False)
+        content = result.get("message", {}).get("content")
+        if not result.get("done") or result.get("done_reason") == "length" or not isinstance(content, str) or not content.strip():
+            raise ValueError("ollama_incomplete_answer")
+        if companion:
+            return {"status": "answerable", "answer_text": content.strip(), "confidence": 0.5,
+                    "reason_fields": [], "claims": [], "requires_confirmation": False,
+                    "metadata": {"request_id": request.request_id}}
+        payload = json.loads(content)
+        return decode_brief(payload, brief_paths, request) if brief_paths is not None else payload
+
+
+class OpenAiResponsesLlmExplainerBackend(_ExplainerPrompt):
     name = "openai_responses_llm_explainer"
 
     def __init__(
@@ -186,29 +276,6 @@ class OpenAiResponsesLlmExplainerBackend:
         if self.project:
             headers["OpenAI-Project"] = self.project
         return headers
-
-    def _instructions(self, request: LlmExplainerRequest) -> str:
-        return build_llm_persona_instructions(
-            self.persona_id,
-            interaction_mode=request.interaction_mode,
-        ) + "\n比赛解释的 reason_fields 必须从 available_evidence_refs 选择实际依据；没有依据时返回 unsupported 或 needs_clarification。数值使用 claims 声明，answer_text 用 {{id}} 占位，程序自动添加数值和单位。claims 每项包含 id、operation(value 或 difference)、refs、value、unit、precision(0至3)，difference 按 refs[0]-refs[1] 计算。metadata.request_id 回传输入 request_id。没有数值时 claims 为空。needs_clarification 的 claims 必须为空，metadata.clarification_field 可为 query_scope、lap_selection、segment_selection，程序根据该字段生成澄清问题；不得在澄清中输出比赛结论。"
-
-    def _input_text(self, request: LlmExplainerRequest) -> str:
-        return json.dumps(
-            {
-                "task": request.interaction_mode,
-                "query_kind": request.query_kind,
-                "interaction_mode": request.interaction_mode,
-                "normalized_query_text": request.normalized_query_text,
-                "route_reason": request.route_reason,
-                "state_summary": request.state_summary,
-                "available_evidence_refs": sorted(evidence_fields(request.state_summary)),
-                "numeric_claim_units": CLAIM_UNITS,
-                "request_id": request.request_id,
-                "metadata": request.metadata,
-            },
-            ensure_ascii=False,
-        )
 
     def _extract_llm_payload(self, response_payload: dict[str, Any]) -> dict[str, Any]:
         if isinstance(response_payload.get("output_text"), str) and response_payload["output_text"].strip():
@@ -578,6 +645,8 @@ def _extract_json_or_text_payload(text: str) -> dict[str, Any]:
 
 def resolve_default_llm_explainer_backend() -> LlmExplainerBackend:
     forced_backend = str(os.getenv("ASURADA_LLM_SIDECAR_BACKEND") or "").strip().lower()
+    if forced_backend == "ollama":
+        return OllamaLlmExplainerBackend()
     if forced_backend == "null":
         return NullLlmExplainerBackend()
     if forced_backend == "command":
@@ -650,6 +719,8 @@ def resolve_embedded_llm_explainer_backend() -> LlmExplainerBackend:
             return CommandLlmExplainerBackend.from_env()
         return NullLlmExplainerBackend()
 
+    if provider_backend == "ollama":
+        return OllamaLlmExplainerBackend()
     if provider_backend == "null":
         return NullLlmExplainerBackend()
     if provider_backend == "command":
@@ -738,6 +809,15 @@ def build_llm_explainer_request(
         conversation_context=conversation_context,
         capability_snapshot=capability_snapshot or route_decision.metadata.get("capability_check") or {},
     )
+    metadata = {"route_decision": route_decision.to_dict(), "persona_id": get_default_persona().persona_id}
+    # The archive contains fictional vehicle systems and plot dialogue. Use only
+    # the state-bound radio routes for TV material during a driving session.
+    on_track = state.raw.get("result_status") == 2 or (state.player.speed_kph or 0) > 0
+    if route_decision.lane == "companion" and not on_track:
+        from .tv_dialogue_reference import companion_tv_examples
+        examples = companion_tv_examples(normalized_query_text)
+        if examples:
+            metadata["tv_dialogue_examples"] = examples
     return LlmExplainerRequest(
         interaction_session_id=interaction_session_id,
         turn_id=turn_id,
@@ -748,8 +828,5 @@ def build_llm_explainer_request(
         route_reason=route_decision.reason,
         timeout_ms=timeout_ms,
         state_summary=state_summary.to_dict(),
-        metadata={
-            "route_decision": route_decision.to_dict(),
-            "persona_id": get_default_persona().persona_id,
-        },
+        metadata=metadata,
     )

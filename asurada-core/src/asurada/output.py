@@ -4,6 +4,7 @@ Adapters only prepare inputs and evidence; this class owns locking, arbitration,
 backend handles, cancellation acknowledgement and session retirement.
 """
 from __future__ import annotations
+from .radio_recall import RadioRecall
 from .retired_identities import RetiredIdentities
 from .capability_definitions import capability_speech_priority
 from dataclasses import asdict, dataclass, field
@@ -12,8 +13,9 @@ import time
 from .speech_clock import speech_time
 from .wheel_telemetry import TYRE_DAMAGE, TYRE_WEAR_ALERT, TYRE_DAMAGE_WARNING_PCT, tyre_alert, tyre_damage_values
 from .defence_radio import DefenceRadio
+from .race_control import SafetyCarRadio
 from .wing_damage import (
-    FRONT_WING_DAMAGE, FRONT_WING_ENTRY_COMPENSATION, FRONT_WING_WARNING_PCT, SIDES, approaching_wing_corner,
+    FRONT_WING_DAMAGE, FRONT_WING_ENTRY_COMPENSATION, FRONT_WING_WARNING_PCT, approaching_wing_corner,
     compensation_allowed, has_wing_compensation, wing_advice_current, wing_radio_text, wing_values,
 )
 import threading
@@ -21,10 +23,11 @@ from functools import wraps
 from contextlib import contextmanager
 from typing import Any
 from .analysis import LapAnalysisSummary, SegmentAnalysis
+from .assessment import assess_fuel
 from .attack_mode import AttackModeController
-from .attack_opportunity import validate_attack_cue
+from .attack_opportunity import attack_target, front_target, validate_attack_cue
 from .brake_point_assist import BrakePointAssistController
-from .corner_gear_assist import CornerGearAssistController
+from .corner_gear_assist import CornerGearAssistController, entry_gear_actionable, exit_gear_actionable
 from .interaction import (
     InteractionInputEvent,
     OutputLifecycleEvent,
@@ -42,6 +45,7 @@ from .interaction import (
     route_structured_query,
 )
 from .models import SessionState, StrategyDecision, StrategyMessage
+from .dynamics_radio import DYNAMICS_LINES, dynamics_line
 from .persona_registry import get_default_persona
 from .personality_llm import PersonalityLlm, PersonalityLlmRequest, SUPPORTED_OPPORTUNITIES
 from .pit_feedback import PitFeedbackTracker
@@ -53,7 +57,10 @@ from .tts_backends import (
     SpeechBackend,
     resolve_default_speech_backend,
 )
-from .output_contracts import EPISODE_CUES, EPISODE_RECOVERY, _SpeechEnvelope, _OutputProcessingResult, _serialized
+from .output_contracts import (ATTACK_CUES, EPISODE_CUES, EPISODE_RECOVERY, _SpeechEnvelope,
+                               _OutputProcessingResult, _serialized, fuel_secondary_current, strategy_speech_band)
+from .drs_open_radio import START as DRS_START, CAPTION as DRS_CAPTION
+from .tv_race_radio import GRID_START_CONTACT, grid_lights_current
 from .output_lap import ConsoleLapSummaryOutput
 from .output_envelopes import OutputEnvelopeBuilder
 from .output_queries import OutputQueryAdapter
@@ -75,6 +82,7 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
                  personality_llm: PersonalityLlm | None = None) -> None:
         from .speech_events import SpeechEventStream
         self._event_stream = SpeechEventStream()
+        self._radio_recall = RadioRecall()
         self._output_lock = threading.RLock()
         self.output_session_id = "voice-output:console"
         self.backend = backend or self._default_backend()
@@ -90,9 +98,15 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
         self._pending_envelope: _SpeechEnvelope | None = None
         self._last_completed_envelope: _SpeechEnvelope | None = None
         self._repeatable_history: deque[_SpeechEnvelope] = deque(maxlen=8)
-        self._last_fuel_broadcast_at: float | None = None
         self._driver_attack_choice = None
+        self._announced_contact = None
+        self._grid_start_offered = False
+        self._tv_report_heard = {}
+        self._tv_last_report_ms = None
+        self._safety_car_radio = SafetyCarRadio()
+        self._announced_attack_target: int | None = None
         self._announced_episodes: dict[str, float | None] = {}
+        self._heard_resource_alerts: set[str] = set()
         self._wing_completed: dict[str, float] = {}
         self._wing_corner_completed: dict[tuple[str, bool], float] = {}
         self._wing_clear_samples: dict[str, int] = {}
@@ -143,6 +157,10 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
         if previous is not None and previous[0]!=scope[0]:
             self._retired_sessions.add(previous[0])
         self._session_scope = scope
+        self._radio_recall = RadioRecall()
+        self._last_boost_cue = None
+        self._tv_report_heard.clear()
+        self._tv_last_report_ms = None
         self._radio_experience.bind(scope)
         self._cancel_personality_generation("session_scope_changed")
         if self.pit_feedback is not None:
@@ -159,9 +177,12 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
             self._pending_envelope = None
         self._last_completed_envelope = None
         self._repeatable_history.clear()
-        self._last_fuel_broadcast_at = None
         self._driver_attack_choice = None
+        self._announced_contact = None
+        self._announced_attack_target = None
         self._announced_episodes.clear()
+        self._heard_resource_alerts.clear()
+        self._grid_start_offered = False
         self._wing_completed.clear()
         self._wing_corner_completed.clear()
         self._wing_clear_samples.clear()
@@ -198,11 +219,16 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
             decision.debug.update(rejected)
             return rejected["output_lifecycle"]
         if state is not None:
+            self._safety_car_radio.observe(state)
+            if state.decision_record and "attack_selection" in state.decision_record.arbitration:
+                decision.debug["attack_selection"] = state.decision_record.arbitration["attack_selection"]
             if self._driver_attack_choice and self._attack_subject(state) != self._driver_attack_choice[0]:
                 self._driver_attack_choice = None
             self._update_wing_recovery(state)
             self._last_repeat_state = state
             active = self._active_envelope
+            if active is not None and active.job.action_code == GRID_START_CONTACT and not grid_lights_current(state, first_only=False):
+                self._request_personality_stop(active, "starting_grid_lights_changed")
             if (active is not None and has_wing_compensation(active.job)
                     and not wing_advice_current(state, active.job, playing=True)):
                 self._request_personality_stop(active, "wing_compensation_no_longer_applicable")
@@ -229,8 +255,7 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
             state=state,
         )
         if envelope is not None and envelope.job.action_code == FRONT_WING_DAMAGE:
-            title = decision.messages[0].title
-            sides = tuple(side for side, label in SIDES.items() if label in title)
+            sides = envelope.job.metadata["wing_sides"]
             levels = wing_values(state) if state is not None else {}
             reported = {side: levels[side] for side in sides if levels.get(side) is not None}
             active = self._active_envelope
@@ -241,6 +266,10 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
                               if value > max(self._wing_completed.get(side, -1), in_flight.get(side, -1)))
             covered = not new_sides
             corner = approaching_wing_corner(state)
+            if corner is not None and new_sides and all(
+                    reported[side] <= self._wing_corner_completed.get((side, corner["high_speed"]), -1)
+                    for side in new_sides):
+                corner = None
             compensation = corner is not None and corner["high_speed"]
             if compensation:
                 radio_clear = (self._active_envelope is None and self._pending_envelope is None
@@ -284,16 +313,18 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
                 interaction_input_event=interaction_input_event,
                 task_handle=task_handle,
             )
-            corner_gear_envelope = self._build_corner_gear_assist_envelope(
-                state=state,
-                interaction_input_event=interaction_input_event,
-                task_handle=task_handle,
-            )
             attack_mode_envelope = self._build_attack_mode_envelope(
                 state=state,
                 decision=decision,
                 interaction_input_event=interaction_input_event,
                 task_handle=task_handle,
+            )
+            # Retry on the next telemetry sample while the exit is still actionable.
+            allow_exit = not any((envelope, brake_assist_envelope, attack_mode_envelope,
+                                  self._active_envelope, self._pending_envelope))
+            corner_gear_envelope = self._build_corner_gear_assist_envelope(
+                state=state, interaction_input_event=interaction_input_event,
+                task_handle=task_handle, allow_exit=allow_exit,
             )
         if brake_assist_envelope is not None and (
             envelope is None or brake_assist_envelope.rank > envelope.rank
@@ -314,6 +345,26 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
             generation = self._personality_generation
             if generation is not None and not self._generation_matches(generation, state):
                 self._cancel_personality_generation("personality_opportunity_changed")
+            cue = state.raw.get("drs_open_cue") or {}
+            if (isinstance(cue, dict) and cue.get("code") == DRS_START
+                    and type(cue.get("at")) in (float, int) and cue != self._last_boost_cue):
+                self._last_boost_cue = cue
+                if (envelope is None and self._active_envelope is None and self._pending_envelope is None
+                        and not self.query_busy() and not self._personality_dialogue.quiet
+                        and getattr(self.backend, "drs_start_voice", False)):
+                    code = cue["code"]
+                    job = SpeechJob(
+                        output_event_id=self._next_output_event_id(),
+                        interaction_session_id=str(interaction_input_event.get("interaction_session_id") or "runtime:unknown"),
+                        turn_id=str(interaction_input_event.get("turn_id") or "turn:unknown"),
+                        request_id=str(interaction_input_event.get("request_id") or "req:unknown"),
+                        snapshot_binding_id=str(interaction_input_event.get("snapshot_binding_id") or "snap:unknown"),
+                        source_kind="strategy_broadcast", action_code=code, priority=30,
+                        speak_text=DRS_CAPTION, cancelable=True,
+                        persona_id=self.persona.persona_id, voice_profile_id=self.persona.voice_profile_id,
+                        metadata={"repeatable": False, "boost_at": cue["at"]},
+                    )
+                    envelope = _SpeechEnvelope(job, interaction_input_event, task_handle)
             if (envelope is None and not decision.debug.get("pit_broadcast_muted")
                     and final_voice_action.get("code") in {"NONE", "BOX_WINDOW"}
                     and self._active_envelope is None and self._pending_envelope is None and not self.query_busy()):
@@ -325,6 +376,13 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
                 envelope = self._radio_experience.build_envelope(
                     state, live=self.personality_live, event=interaction_input_event, task=task_handle,
                     output_id=self._next_output_event_id, persona=self.persona)
+            if self._personality_dialogue.enabled and not self._personality_dialogue.quiet:
+                if envelope is not None and envelope.job.source_kind == "strategy_broadcast" and envelope.job.action_code != DRS_START:
+                    self._apply_tv_race_report(state, envelope, envelope.job.action_code)
+                elif (envelope is None and not self.query_busy() and self._active_envelope is None
+                      and self._pending_envelope is None
+                      and self._radio_slot_available(decision, final_voice_action)):
+                    envelope = self._idle_tv_report(state, interaction_input_event, task_handle)
             if envelope is None:
                 envelope = self._build_personality_opportunity(state, interaction_input_event, task_handle)
                 if envelope is not None and self._begin_personality_generation(envelope):
@@ -373,6 +431,9 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
         top = decision.messages[0]
         prefix = f"P{top.priority}"
         if render:
+            if lifecycle_event.action_code != top.code:
+                spoken = lifecycle_event.metadata.get("race_voice_spoken", lifecycle_event.speak_text)
+                print(f"[ASURADA][VOICE] {lifecycle_event.action_code}: {spoken}")
             print(f"[ASURADA][{prefix}] {top.title}: {top.detail}")
             for extra in decision.messages[1:3]:
                 print(f"  - {extra.title}: {extra.detail}")
@@ -383,6 +444,16 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
     def _default_backend(self) -> SpeechBackend:
         return resolve_default_speech_backend()
 
+
+    def _radio_slot_available(self, decision, voice_action):
+        """A completed wear report may stay on the HUD for many more laps."""
+        code = decision.messages[0].code if decision.messages else "NONE"
+        if voice_action.get("code", code) != code or voice_action.get("interrupt"):
+            return False
+        if code == "NONE":
+            return True
+        return (code == TYRE_WEAR_ALERT and code in self._heard_resource_alerts
+                and not any(strategy_speech_band(message.code) >= 3 for message in decision.messages[1:]))
 
     @_serialized
     def _process_submission(
@@ -424,12 +495,27 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
                 self._publish_transition(submitted_envelope, "replace_pending", "wing_report_updated_before_start")
                 submitted_envelope = None
         active = self._active_envelope
+        new_wing = submitted_envelope is not None and bool(submitted_envelope.job.metadata.get("wing_report_sides"))
+        if new_wing and self._pending_envelope and self._pending_envelope.job.metadata.get("contact_id"):
+            self._publish_transition(self._pending_envelope, "cancel", "new_wing_damage")
+            self._pending_envelope = None
+        wing_before_contact = new_wing and active is not None and active.job.metadata.get("contact_id")
+        # Confirmed contact and admitted damage warnings take the cockpit answer's
+        # slot even when their radio-to-radio policy intentionally avoids interruption.
+        if (submitted_envelope and active and active.job.action_code == "COCKPIT_ANSWER"
+                and submitted_envelope.job.source_kind == "strategy_broadcast"
+                and submitted_envelope.job.action_code in {"CAR_CONTACT", FRONT_WING_DAMAGE, TYRE_DAMAGE}):
+            submitted_envelope.cockpit_emergency = True
         if (submitted_envelope is not None and active is not None
                 and not (self._wing_job(active.job) and self._wing_job(submitted_envelope.job))
-                and (submitted_envelope.rank[0] == 4 or submitted_envelope.job.metadata.get("interrupt")
+                and (wing_before_contact or submitted_envelope.rank[0] == 4 or submitted_envelope.job.metadata.get("interrupt")
+                     or (active.job.metadata.get("timed_gear_cue")
+                         and submitted_envelope.job.source_kind == "strategy_broadcast"
+                         and submitted_envelope.job.action_code in {"CAR_CONTACT", FRONT_WING_DAMAGE, TYRE_DAMAGE})
+                     or (active.job.metadata.get("race_voice_route") == "generate" and submitted_envelope.rank[0] >= 3)
                      or (has_wing_compensation(active.job) and submitted_envelope.rank[0] >= 3)
                      or active.job.metadata.get("optional_personality") and not submitted_envelope.job.metadata.get("optional_personality"))
-                and submitted_envelope.rank > active.rank and active.job.cancelable
+                and (wing_before_contact or submitted_envelope.rank > active.rank) and active.job.cancelable
                 and submitted_envelope.dedup_key != active.dedup_key):
             active.job.metadata.setdefault("stop_requested_at", speech_time())
             active.job.metadata["cancel_requested"] = True
@@ -581,6 +667,33 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
 
 
     @_serialized
+    def radio_context(self):
+        if self._active_envelope:
+            self._radio_recall.observe(self._active_handle)
+        return {"owner": self.output_session_id, "scope": list(self._session_scope) if self._session_scope else None,
+                "recent": self._radio_recall.recent()}
+
+    @_serialized
+    def open_cockpit_turn(self, token, backend, owner, scope):
+        if owner != self.output_session_id or scope != (list(self._session_scope) if self._session_scope else None):
+            return "session_changed"
+        if self._active_envelope or self._pending_envelope:
+            return "busy"
+        envelope = self._build_query_envelope(input_event={"request_id": token, "turn_id": token},
+            task_handle={}, schema={}, speak_text="", action_code="COCKPIT_ANSWER")
+        envelope.playback_backend = backend
+        envelope.job.metadata.update(repeatable=False, session_scope=self._session_scope)
+        event = self._start_envelope(envelope)
+        self._event_stream.append(event.to_dict())
+        return event.event_type
+
+    @_serialized
+    def close_cockpit_turn(self, token):
+        active = self._active_envelope
+        if active and active.job.action_code == "COCKPIT_ANSWER" and active.job.request_id == token:
+            self._request_personality_stop(active, "cockpit_closed")
+
+    @_serialized
     def is_playing(self) -> bool:
         return self.playback_status()['status'] != 'idle'
 
@@ -590,7 +703,7 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
         if self._active_envelope is None:
             return {'version': 'playback-status-v1', 'status': 'idle', 'error_type': None}
         try:
-            active = self.backend.is_active(self._active_handle)
+            active = (self._active_envelope.playback_backend or self.backend).is_active(self._active_handle)
         except Exception as exc:
             return {'version': 'playback-status-v1', 'status': 'unknown', 'error_type': type(exc).__name__}
         return {'version': 'playback-status-v1', 'status': 'playing' if active else 'idle', 'error_type': None}
@@ -629,8 +742,12 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
     def _request_stop_confirmation(self, envelope) -> bool:
         envelope.job.metadata.pop('stop_error_type', None)
         try:
-            self.backend.stop(self._active_handle)
-            return not self.backend.is_active(self._active_handle)
+            backend = envelope.playback_backend or self.backend
+            backend.stop(self._active_handle)
+            stopped = not backend.is_active(self._active_handle)
+            if stopped:
+                self._radio_recall.observe(self._active_handle, "interrupted")
+            return stopped
         except Exception as exc:
             envelope.job.metadata['stop_error_type'] = type(exc).__name__
             return False
@@ -643,6 +760,8 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
 
 
     def _expired(self, envelope: _SpeechEnvelope) -> bool:
+        if envelope.job.metadata.get("timed_gear_cue"):
+            return time.monotonic() - envelope.created_monotonic > .75
         if envelope.job.metadata.get("defence_window"):
             return time.monotonic() - envelope.created_monotonic >= 1.0
         ttl_s = 2.0 if envelope.job.metadata.get("optional_personality") else (
@@ -676,7 +795,7 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
         if self._active_envelope is None:
             return None
         try:
-            active = self.backend.is_active(self._active_handle)
+            active = (self._active_envelope.playback_backend or self.backend).is_active(self._active_handle)
         except Exception as exc:
             self.playback_health = {"status": "unknown", "error_type": type(exc).__name__,
                 "consecutive_failures": self.playback_health['consecutive_failures'] + 1}
@@ -688,11 +807,14 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
         completed = self._active_envelope
         if not completed.job.metadata.get("cancel_requested"):
             try:
-                error = self.backend.completion_error(self._active_handle)
+                error = (completed.playback_backend or self.backend).completion_error(self._active_handle)
             except Exception:
                 error = 'backend_result_unavailable'
             if error:
                 completed.job.metadata['playback_error'] = error
+        outcome = "interrupted" if completed.job.metadata.get("cancel_requested") else (
+            "failed" if completed.job.metadata.get("playback_error") else "complete")
+        self._radio_recall.observe(self._active_handle, outcome)
         self._active_envelope = None
         self._active_handle = None
         if not completed.job.metadata.get("cancel_requested") and not completed.job.metadata.get("playback_error"):
@@ -708,6 +830,11 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
                             key = (side, corner["high_speed"])
                             self._wing_corner_completed[key] = max(value, self._wing_corner_completed.get(key, -1))
             self._personality_dialogue.completed(completed.job)
+            if (completed.job.source_kind == "strategy_broadcast" and completed.job.action_code in {"LOW_FUEL", "ERS_LOW"}
+                    and self._session_scope is not None and completed.job.metadata.get("session_scope") == self._session_scope):
+                self._announced_episodes[completed.job.action_code] = None
+            if completed.job.source_kind == "strategy_broadcast" and completed.job.action_code in {TYRE_WEAR_ALERT, "ERS_LOW"}:
+                self._heard_resource_alerts.add(completed.job.action_code)
             self._radio_experience.completed(completed.job)
             self._attack_mode.on_completed(completed.job)
             if self.pit_feedback is not None:
@@ -718,13 +845,14 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
         return completed
 
     def _attack_subject(self, state):
-        from .attack_opportunity import front_target
-        rival = front_target(state)
+        rival = attack_target(state)
         if rival is not None:
             return state.session_uid, state.session_epoch, state.lap_number, rival.car_index
         return None
 
     def attack_deferred(self, state):
+        if "DYNAMICS_UNSTABLE" in self._announced_episodes:
+            return True
         subject = self._attack_subject(state)
         return (subject is not None and self._driver_attack_choice is not None
                 and self._driver_attack_choice[0] == subject and self._driver_attack_choice[2] in {"hold", "decline"})
@@ -741,7 +869,7 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
         self._driver_attack_choice = subject, timestamp, act
         pending = self._pending_envelope
         if (act != "commit" and pending is not None
-                and pending.job.action_code in {"ATTACK_MODE_FORMING", "ATTACK_MODE_REMINDER","ATTACK_WINDOW","ATTACK_FORECAST"}):
+                and pending.job.action_code in ATTACK_CUES):
             self._pending_envelope = None
             self._publish_transition(pending, "cancel", "driver_deferred_attack")
 
@@ -773,6 +901,10 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
         record = state.decision_record
         if job.action_code == "LOCAL_YELLOW":
             return state.raw.get("marshal_zone_flag") == 3
+        dynamics_text = job.metadata.get("tv_fallback_text", job.speak_text)
+        if job.action_code == "DYNAMICS_UNSTABLE" and dynamics_text in DYNAMICS_LINES:
+            return (dynamics_line(state) == dynamics_text and record is not None
+                    and any(a.code == job.action_code and a.title == dynamics_text for a in record.actions))
         if job.metadata.get("defence_window"):
             from .defence_radio import applicable
             now = state.raw.get("session_time_s")
@@ -783,9 +915,13 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
                               completed_wing=self._wing_completed)
         if job.action_code == FRONT_WING_DAMAGE:
             return wing_advice_current(state, job)
+        if job.metadata.get("tv_race_trigger"):
+            from .tv_race_integration import alert_still_current
+            if not alert_still_current(job, state):
+                return False
         if job.metadata.get("paired_tyre_alert"):
             return tyre_alert(state.raw.get("tyres_damage_pct"), state.raw.get("tyres_wear_pct")) == (
-                job.action_code, job.speak_text)
+                job.action_code, job.metadata.get("tv_fallback_text", job.speak_text))
         if record is None:
             return not self.personality_live and (self._last_repeat_state is None or state is self._last_repeat_state)
         return any(action.code == job.action_code for action in record.actions)
@@ -795,15 +931,34 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
                      if self._repeat_still_applicable(envelope.job, state)), None)
 
 
+    def _fuel_radio_covered(self) -> bool:
+        return "LOW_FUEL" in self._announced_episodes or any(
+            envelope is not None and envelope.job.source_kind == "strategy_broadcast"
+            and envelope.job.action_code == "LOW_FUEL" and envelope.job.metadata.get("session_scope") == self._session_scope
+            for envelope in (self._active_envelope, self._pending_envelope)
+        )
+
     def _observe_cue_recovery(self, state: SessionState, current_code: str | None) -> None:
         time_s = state.raw.get("session_time_s")
         labels = state.assessment.labels if state.assessment is not None else None
-        can_rearm = labels is not None and not state.raw.get("session_paused") and type(time_s) in (float, int)
+        can_rearm = not state.raw.get("session_paused") and type(time_s) in (float, int)
         for code, clear_at in tuple(self._announced_episodes.items()):
-            if not can_rearm or code == current_code:
+            if code == "ATTACK_WINDOW" and self._announced_attack_target is not None:
+                rival = front_target(state)
+                if rival is not None and rival.car_index != self._announced_attack_target:
+                    del self._announced_episodes[code]
+                    continue
+            if not can_rearm or code == current_code or (labels is None and code != "LOW_FUEL"):
                 self._announced_episodes[code] = None
                 continue
-            if code == "LOCAL_YELLOW":
+            if code == "LOW_FUEL":
+                recovered = assess_fuel(state).verdict == "stable"
+            elif code == "ERS_LOW":
+                low_threshold = state.assessment.thresholds.get("ers_low_pct")
+                # A brief recharge around the low threshold should not repeat the warning.
+                recovered = (labels.ers_state == "stable" and low_threshold is not None
+                             and state.player.ers_pct >= low_threshold + 5)
+            elif code == "LOCAL_YELLOW":
                 recovered = state.raw.get("marshal_zone_flag") in (0, 1, 2)
             elif code == TYRE_DAMAGE:
                 damage = tyre_damage_values(state.raw.get("tyres_damage_pct"))
@@ -836,7 +991,61 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
                 and not job.metadata.get("wing_corner"))
 
     def _start_envelope(self, envelope: _SpeechEnvelope) -> OutputLifecycleEvent:
+        envelope.cockpit_emergency = False
         job = envelope.job
+        latest = self._last_repeat_state
+        if job.source_kind == "corner_gear_assist" and (job.metadata.get("target") or {}).get("entry_gear_by_m") is not None:
+            if (latest is None or latest.lap_number != job.metadata["assist_state"]["lap_number"]
+                    or not entry_gear_actionable(latest, job.metadata["target"], job.metadata["clip_seconds"],
+                                                 frame_age=time.time() - latest.source_timestamp_ms / 1000)):
+                return self._build_event_from_envelope(envelope, "suppress", metadata={"reason": "entry_gear_window_passed"})
+        if job.action_code.startswith("CORNER_EXIT_GEAR_"):
+            if (latest is None or latest.lap_number != job.metadata["assist_state"]["lap_number"]
+                    or not exit_gear_actionable(latest, job.metadata["target"], job.metadata["clip_seconds"])):
+                return self._build_event_from_envelope(envelope, "suppress", metadata={"reason": "exit_gear_window_passed"})
+        record = latest.decision_record if latest is not None else None
+        if record is not None and not fuel_secondary_current(job, record):
+            return self._build_event_from_envelope(envelope, "suppress", metadata={"reason": "secondary_action_changed"})
+        if job.action_code == "LOW_FUEL" and job.source_kind == "strategy_broadcast" and (
+                "LOW_FUEL" in self._announced_episodes or record is not None and
+                (not record.actions or record.actions[0].code != "LOW_FUEL" or assess_fuel(latest).verdict != "critical")):
+            return self._build_event_from_envelope(envelope, "suppress", metadata={"reason": "fuel_alert_no_longer_due"})
+        if job.action_code == "ERS_LOW" and job.source_kind == "strategy_broadcast" and (
+                "ERS_LOW" in self._announced_episodes or latest is not None and latest.assessment is not None
+                and latest.assessment.labels.ers_state != "low"):
+            return self._build_event_from_envelope(envelope, "suppress", metadata={"reason": "ers_alert_no_longer_due"})
+        if job.metadata.get("tv_race_trigger"):
+            from .tv_race_integration import alert_still_current
+            if not alert_still_current(job, self._last_repeat_state):
+                return self._build_event_from_envelope(envelope, "suppress", metadata={"reason": "tv_report_changed"})
+        if "safety_car_revision" in job.metadata and (
+                self._safety_car_radio.revision != job.metadata["safety_car_revision"]
+                or self._safety_car_radio.current(self._last_repeat_state) != job.speak_text):
+            return self._build_event_from_envelope(envelope, "suppress", metadata={"reason": "safety_car_phase_changed"})
+        if job.action_code in ATTACK_CUES and "DYNAMICS_UNSTABLE" in self._announced_episodes:
+            return self._build_event_from_envelope(envelope, "suppress", metadata={"reason": "unrecovered_instability"})
+        dynamics_text = job.metadata.get("tv_fallback_text", job.speak_text)
+        if job.action_code == "DYNAMICS_UNSTABLE" and dynamics_text in DYNAMICS_LINES:
+            state = self._last_repeat_state
+            if (state is None or dynamics_line(state) != dynamics_text
+                    or time.monotonic() - envelope.created_monotonic > .35):
+                return self._build_event_from_envelope(envelope, "suppress", metadata={"reason": "dynamics_cue_expired"})
+        contact_id = job.metadata.get("contact_id")
+        if contact_id is not None:
+            state = self._last_repeat_state
+            record = state.decision_record if state else None
+            contact = (record.arbitration.get("vehicle_contact") or {}) if record else {}
+            if (contact_id == self._announced_contact or contact.get("id") != contact_id
+                    or not record.actions or record.actions[0].code != job.action_code and not job.metadata.get("fuel_secondary")):
+                return self._build_event_from_envelope(envelope, "suppress", metadata={"reason": "contact_expired"})
+        if job.source_kind == "strategy_broadcast" and job.action_code == "ATTACK_WINDOW":
+            target = job.metadata.get("front_car_index")
+            if "ATTACK_WINDOW" in self._announced_episodes:
+                return self._build_event_from_envelope(envelope, "suppress", metadata={"reason": "attack_window_already_announced"})
+            if target is not None:
+                current = front_target(self._last_repeat_state) if self._last_repeat_state is not None else None
+                if current is None or current.car_index != target:
+                    return self._build_event_from_envelope(envelope, "suppress", metadata={"reason": "attack_target_changed"})
         attack = job.metadata.get("attack_opportunity")
         if attack and attack["phase"] == "forecast":
             state = self._last_repeat_state
@@ -872,25 +1081,33 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
             except Exception as exc:
                 return self._build_event_from_envelope(envelope, 'suppress', metadata={
                     'reason': 'delivery_no_longer_applicable', 'error': f'{type(exc).__name__}: {exc}'})
-        audible = getattr(self.backend, "audible", True)
+        backend = envelope.playback_backend or self.backend
+        audible = getattr(self.backend, "audible", True) and getattr(backend, "audible", True)
         try:
-            handle = self.backend.start(envelope.job) if audible else None
+            handle = backend.start(envelope.job) if audible else None
         except Exception as exc:
             return self._build_event_from_envelope(envelope, "failed", metadata={
                 "reason": "backend_start_failed", "error_type": type(exc).__name__})
-        if (envelope.job.source_kind == "strategy_broadcast"
-                and envelope.job.action_code == "LOW_FUEL"
-                and self._session_scope is not None):
-            self._last_fuel_broadcast_at = time.monotonic()
         if not audible:
             return self._build_event_from_envelope(envelope, "silent", metadata={"reason": "silent_backend"})
+        if job.action_code == "TV_RACE_REPORT":
+            self._tv_report_heard[job.metadata["semantic_subject"]] = self._last_repeat_state.lap_number
+            self._tv_last_report_ms = self._last_repeat_state.source_timestamp_ms
+        if "safety_car_revision" in job.metadata:
+            self._safety_car_radio.started()
+        if contact_id is not None:
+            self._announced_contact = contact_id
         if (self._session_scope is not None and envelope.job.source_kind == "strategy_broadcast"
                 and envelope.job.action_code in EPISODE_CUES):
             self._announced_episodes[envelope.job.action_code] = None
+            self._heard_resource_alerts.discard(envelope.job.action_code)
+            if envelope.job.action_code == "ATTACK_WINDOW":
+                self._announced_attack_target = job.metadata.get("front_car_index")
         if envelope.job.metadata.get("defence_window"):
             self._defence_radio.started(envelope.job.metadata["defence_window"])
         self._active_envelope = envelope
         self._active_handle = handle
+        self._radio_recall.begin(job, self._last_repeat_state)
         self._personality_dialogue.started(envelope.job)
         self._attack_mode.on_started(envelope.job)
         if self.pit_feedback is not None and self._session_scope is not None:
@@ -922,6 +1139,10 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
             self._query_turns.pop(token, None)
         elif token in self._query_turns or len(self._query_turns) < 64:
             self._query_turns[token] = expires_at
+            # A driver can answer between player ticks. Record a finished
+            # question before treating a still-playing one as interrupted.
+            if self._active_envelope and self._active_envelope.job.metadata.get("tv_dialogue_opens_reply"):
+                self.tick()
             self._cancel_optional_personality("query_turn_started")
         else:
             raise ValueError("speech_query_turn_limit")
@@ -961,18 +1182,14 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
         if params:
             if preferences["quiet"]:
                 self._radio_experience.cancel()
-            def blocked(job):
-                return self._personality_dialogue.suppresses_job(job) or (
-                    preferences["quiet"] and (job.metadata.get("attack_opportunity") or {}).get("phase") in {"forming", "outcome", "forecast"}
-                )
             if not preferences["humor_enabled"] or preferences["humor"] != "normal":
                 self._cancel_personality_generation("personality_preferences_changed")
             pending = self._pending_envelope
-            if pending is not None and blocked(pending.job):
+            if pending is not None and self._personality_dialogue.suppresses_job(pending.job):
                 self._pending_envelope = None
                 self._publish_transition(pending, "cancel", "personality_preferences_changed")
             active = self._active_envelope
-            if active is not None and blocked(active.job):
+            if active is not None and self._personality_dialogue.suppresses_job(active.job):
                 self._request_personality_stop(active, "personality_preferences_changed")
         return preferences
 
@@ -1064,6 +1281,7 @@ class ConsoleVoiceOutput(OutputEnvelopeBuilder, OutputQueryAdapter, OutputContro
         if result.request_id != job.output_event_id or result.decision_ref != job.snapshot_binding_id:
             status = "invalid_binding"
         if status == "ok" and result.fragment:
+            job.metadata["cached_personality_base"] = job.speak_text
             job.speak_text = f"{result.fragment} {job.speak_text}"
         job.metadata["personality"]["model"] = {
             "status": status, "elapsed_ms": result.elapsed_ms,

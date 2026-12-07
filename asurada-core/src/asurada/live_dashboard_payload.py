@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .assessment import assess_fuel
 from .race_control import normalize_race_control
 
 from dataclasses import asdict, dataclass
@@ -83,9 +84,14 @@ class DashboardPayload:
 
 def build_dashboard_payload(state: SessionState, decision: StrategyDecision) -> dict[str, Any]:
     raw = state.raw
+    fuel = assess_fuel(state)
     primary_message = decision.messages[0] if decision.messages else None
     strategy_code = primary_message.code if primary_message else "NONE"
     strategy_title, strategy_detail = _english_strategy_copy(primary_message)
+    choice = decision.debug.get("attack_selection") or {}
+    if strategy_code == "ATTACK_WINDOW" and choice.get("method"):
+        strategy_title = choice["method"].replace("_", " ").title()
+        strategy_detail = f'{choice["name"]} · {choice["lead_m"]:.0f} m'
     payload = DashboardPayload(
         payload_version="v1",
         timestamp_ms=int(raw.get("runtime_timing", {}).get("output_finished_at_ms") or state.source_timestamp_ms),
@@ -102,10 +108,17 @@ def build_dashboard_payload(state: SessionState, decision: StrategyDecision) -> 
             "speed_kph": _float_or_none(state.player.speed_kph, 1),
             "gear": _int_or_none(raw.get("gear")),
             "rpm": _int_or_none(raw.get("rpm")),
+            "throttle": _pedal_position(raw.get("throttle")),
+            "brake": _pedal_position(raw.get("brake")),
             "drs_open": bool(state.player.drs_available),
             "ers_pct": _percentage(state.player.ers_pct),
-            "fuel_in_tank": _float_or_none(raw.get("fuel_in_tank")),
-            "fuel_laps_remaining": _float_or_none(state.player.fuel_laps_remaining, 2),
+            "fuel_in_tank": _float_or_none(fuel.fuel_kg),
+            "fuel_mfd_margin_laps": _float_or_none(fuel.mfd_margin_laps),
+            "fuel_pace_margin_laps": _float_or_none(fuel.pace_margin_laps),
+            "fuel_laps_remaining": (
+                None if raw.get("fuel_laps_remaining_source") == "raw_protocol_fallback"
+                else _float_or_none(state.player.fuel_laps_remaining, 2)
+            ),
         },
         tyres={
             "compound": state.player.tyre.compound,
@@ -142,6 +155,7 @@ def build_dashboard_payload(state: SessionState, decision: StrategyDecision) -> 
         ),
         voice=_build_voice_payload(decision),
         strategy={
+            **({"attack_selection": decision.debug["attack_selection"]} if "attack_selection" in decision.debug else {}),
             **({"starting_grid": decision.debug["starting_grid_routes"]} if "starting_grid_routes" in decision.debug else {}),
             "primary_action": strategy_code,
             "title": strategy_title,
@@ -190,7 +204,7 @@ def placeholder_dashboard_payload() -> dict[str, Any]:
         "timestamp_ms": 0,
         "source_timestamp_ms": 0,
         "session": {"track": "Standby", "lap_number": 0, "total_laps": 0, "position": 0, "weather": "N/A", "safety_car": None},
-        "car": {"speed_kph": 0, "gear": 0, "rpm": 0, "drs_open": False, "ers_pct": 0, "fuel_in_tank": None, "fuel_laps_remaining": 0},
+        "car": {"speed_kph": 0, "gear": 0, "rpm": 0, "drs_open": False, "ers_pct": 0, "fuel_in_tank": None, "fuel_laps_remaining": None, "fuel_mfd_margin_laps": None, "fuel_pace_margin_laps": None},
         "tyres": {
             "compound": "N/A",
             "age_laps": 0,
@@ -247,7 +261,7 @@ def placeholder_dashboard_payload() -> dict[str, Any]:
     }
 
 
-    for key in ('speed_kph', 'gear', 'rpm', 'ers_pct', 'fuel_laps_remaining'):
+    for key in ('speed_kph', 'gear', 'rpm', 'ers_pct', 'fuel_laps_remaining', 'throttle', 'brake'):
         payload['car'][key] = None
     for key in ('wear_pct_corners', 'surface_temperature_c', 'inner_temperature_c'):
         payload['tyres'][key] = [None] * 4
@@ -348,6 +362,11 @@ def _float_or_none(value: Any, digits: int = 3) -> float | None:
         return round(float(value), digits) if math.isfinite(value) else None
     except (OverflowError, ValueError):
         return None
+
+
+def _pedal_position(value: Any) -> float | None:
+    number = _float_or_none(value, 6)
+    return number if number is not None and 0 <= value <= 1 else None
 
 
 def _percentage(value: Any) -> float | None:

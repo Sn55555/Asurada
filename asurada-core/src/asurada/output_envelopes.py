@@ -1,6 +1,6 @@
 """Construct immutable submission envelopes; never own playback."""
 from __future__ import annotations
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from .fuel_feedback import fuel_observation
 from .capability_definitions import capability_speech_priority
 from .defence_radio import applicable as defence_applicable
@@ -8,13 +8,16 @@ from .defence_field import rear_gap_view
 from .battle_speech import defence_line
 from .attack_outcome import relative_position
 from .attack_mode import AttackModeReminder
-from .attack_opportunity import PlayingForecast, validate_attack_cue
-import time
+from .attack_opportunity import PlayingForecast, front_target, validate_attack_cue
 from typing import Any
 from .interaction import SpeechJob
-from .models import SessionState, StrategyDecision
+from .models import SessionState, StrategyDecision, StrategyMessage
+from .race_control import SC_LEAVING, SC_RETURNED, SC_RETURNING
 from .output_contracts import _SpeechEnvelope, strategy_speech_band
+from .tv_race_radio import GRID_START_CONTACT, grid_lights_current, race_radio_line
 from .wheel_telemetry import TYRE_DAMAGE, TYRE_WEAR_ALERT, tyre_alert
+from .vehicle_contact import CONTACT_LINES
+from .wing_damage import FRONT_WING_DAMAGE, SIDES, wing_values
 
 
 class OutputEnvelopeBuilder:
@@ -29,27 +32,75 @@ class OutputEnvelopeBuilder:
         final_voice_action: dict[str, Any],
         state: SessionState | None = None,
     ) -> _SpeechEnvelope | None:
-        if not decision.messages or not final_voice_action:
+        top = decision.messages[0] if decision.messages else None
+        sc_text = self._safety_car_radio.current(state)
+        if sc_text in (SC_RETURNING, SC_RETURNED) and (
+                top is None or top.code == "SAFETY_CAR" or strategy_speech_band(top.code) < 4):
+            top = StrategyMessage(SC_LEAVING, 90, sc_text, "")
+            final_voice_action = {"code": SC_LEAVING, "speak_text": sc_text, "priority": top.priority}
+        elif top is None or not final_voice_action:
             return None
-
-        top = decision.messages[0]
+        elif top.code == "SAFETY_CAR" and state is not None and sc_text is None:
+            return None
+        if (state is not None and top.code == "LOW_FUEL" and final_voice_action.get("code", top.code) == top.code
+                and self._fuel_radio_covered()):
+            # The HUD still owns the primary alert. Offer only the arbiter's
+            # other admitted actions, with their own wording and delivery guards.
+            for idx, candidate in enumerate(decision.messages[1:], 1):
+                if candidate.code in {"LOW_FUEL", "NONE"}:
+                    continue
+                alternate = self._build_strategy_envelope(
+                    decision=replace(decision, messages=decision.messages[idx:]),
+                    interaction_input_event=interaction_input_event, task_handle=task_handle,
+                    final_voice_action={"code": candidate.code, "speak_text": candidate.title,
+                                        "priority": candidate.priority}, state=state,
+                )
+                if alternate is not None:
+                    # The builder can prefer a current wing or safety-car alert.
+                    chosen = next((m for m in decision.messages[idx:] if m.code == alternate.job.action_code), None)
+                    if chosen is not None:
+                        alternate.job.metadata["fuel_secondary"] = {"code": chosen.code, "title": chosen.title}
+                    return alternate
+            return None
+        grid_metadata = {}
+        if (top.code == "NONE" and final_voice_action.get("code") == "NONE"
+                and state is not None and not self._grid_start_offered
+                and self._personality_dialogue.enabled and not self._personality_dialogue.quiet
+                and grid_lights_current(state, first_only=True)):
+            self._grid_start_offered = True
+            if self._active_envelope is not None or self._pending_envelope is not None or self.query_busy():
+                return None
+            text, grid_metadata = race_radio_line("grid_start", None)
+            duration = getattr(self.backend, "clip_duration", None)
+            if duration is not None and duration(text) is None:
+                return None
+            top = StrategyMessage(GRID_START_CONTACT, 30, text, "")
+            final_voice_action = {"code": top.code, "speak_text": text, "priority": top.priority}
+        # The HUD can keep showing persistent tyre wear. Use its radio slot for
+        # an admitted wing warning until the driver has heard the new damage.
+        if (state is not None and (top.code == TYRE_WEAR_ALERT or top.code in CONTACT_LINES)
+                and final_voice_action.get("code") == top.code):
+            wing = next((item for item in decision.messages[1:] if item.code == FRONT_WING_DAMAGE), None)
+            if wing is not None:
+                levels = wing_values(state)
+                sides = [side for side, label in SIDES.items() if label in wing.title]
+                if sides and all(levels.get(side) is not None for side in sides) and (
+                    top.code in self._announced_episodes
+                    or any(levels[side] > self._wing_completed.get(side, -1) for side in sides)
+                ):
+                    top = wing
+                    final_voice_action = {"speak_text": wing.title, "priority": wing.priority}
         if decision.debug.get("pit_broadcast_muted") and top.code in {"BOX_WINDOW", "BOX_NOW", "PIT_NOW"}:
             return None
         if state is not None and top.code == "DEFEND_WINDOW" and "defence_forecast" in decision.debug:
             return None  # The target-bound radio path owns this action.
         if top.code == "ATTACK_WINDOW" and state is not None and self.attack_deferred(state):
             return None
-        if top.code == "ATTACK_WINDOW" and state is not None and self._attack_mode.manages_opportunities(
-                automatic=self._personality_dialogue.enabled, live_decision=decision.record is not None):
+        if top.code == "ATTACK_WINDOW" and ("attack_selection" in decision.debug or
+                state is not None and self._attack_mode.manages_opportunities(state, decision)):
             return None
         if top.code in {"NONE", "FRONT_LOAD"} or top.code in self._announced_episodes:
             return None
-        # Fuel is a persistent condition: changing decimal text is not a new alert.
-        # Scope changes reset this bounded, monotonic reminder interval.
-        if top.code == "LOW_FUEL" and state is not None:
-            now = time.monotonic()
-            if self._last_fuel_broadcast_at is not None and now - self._last_fuel_broadcast_at < 60.0:
-                return None
         pit_metadata = self._personality_dialogue.pit_original_metadata() if state is not None and top.code == "BOX_WINDOW" else {}
         active = self._active_envelope
         if state is not None and top.code == "BOX_WINDOW" and (
@@ -65,12 +116,33 @@ class OutputEnvelopeBuilder:
             top.code, top.title) == tyre_alert(state.raw.get("tyres_damage_pct"), state.raw.get("tyres_wear_pct"))
         if paired_tyre_alert:
             speak_text = top.title
+        if grid_metadata:
+            speak_text = top.title
         fuel = fuel_observation(state) if (
             state is not None and top.code == "LOW_FUEL"
             and self._personality_dialogue.enabled and not protected
         ) else None
         if fuel is not None:
             speak_text = f'{speak_text.rstrip("。")}。安全时可提前收油。'
+        subject_metadata = {}
+        if state is not None and top.code in ("SAFETY_CAR", SC_LEAVING):
+            speak_text = sc_text
+            subject_metadata.update(safety_car_revision=self._safety_car_radio.revision,
+                                    safety_car_mode=state.safety_car,
+                                    semantic_subject=sc_text, repeatable=False)
+        if top.code in CONTACT_LINES:
+            contact = decision.record.arbitration.get("vehicle_contact") if decision.record else None
+            if not contact or contact["id"] == self._announced_contact or contact["code"] != top.code:
+                return None
+            interrupt = False
+            speak_text = CONTACT_LINES[top.code]
+            subject_metadata.update(contact_id=contact["id"], semantic_subject=contact["id"], repeatable=False)
+        if top.code == FRONT_WING_DAMAGE:
+            subject_metadata["wing_sides"] = tuple(side for side, label in SIDES.items() if label in top.title)
+        elif top.code == "ATTACK_WINDOW" and state is not None:
+            rival = front_target(state)
+            if rival is not None:
+                subject_metadata.update(front_car_index=rival.car_index, semantic_subject=("attack", rival.car_index))
         output_event_id = self._next_output_event_id()
         return _SpeechEnvelope(
             job=SpeechJob(
@@ -88,6 +160,8 @@ class OutputEnvelopeBuilder:
                 voice_profile_id=self.persona.voice_profile_id,
                 metadata={
                     "source": "strategy_broadcast",
+                    **grid_metadata,
+                    **({"repeatable": False} if grid_metadata else {}),
                     **({"paired_tyre_alert": True} if paired_tyre_alert else {}),
                     **pit_metadata,
                     **({"fuel_original": asdict(fuel)} if fuel is not None else {}),
@@ -95,6 +169,7 @@ class OutputEnvelopeBuilder:
                         "pit_source_timestamp_ms": state.source_timestamp_ms} if pit_metadata else {}),
                     "interrupt": interrupt,
                     "semantic_subject": final_voice_action.get("semantic_subject") or top.title,
+                    **subject_metadata,
                     **({"personality": personality} if personality else {}),
                     "persona_id": self.persona.persona_id,
                     "voice_profile_id": self.persona.voice_profile_id,
@@ -104,6 +179,57 @@ class OutputEnvelopeBuilder:
             task_handle=task_handle,
         )
 
+
+    def _apply_tv_race_report(self, state, envelope, trigger):
+        from .tv_race_integration import reviewed_alerts
+        job = envelope.job
+        if job.metadata.get("tv_dialogue_id"):
+            return
+        fallback = job.speak_text
+        for words in reviewed_alerts(state, trigger, fallback):
+            if self._tv_clip_fits(words):
+                job.metadata.update(words)
+                job.metadata.update(tv_race_trigger=trigger, tv_fallback_text=fallback)
+                job.speak_text = words["tv_dialogue_zh"]
+                break
+
+    def _tv_clip_fits(self, words):
+        measure = getattr(self.backend, "tv_clip_duration", None)
+        if measure is None:
+            measure = getattr(self.backend, "clip_duration", None)
+            seconds = measure(words["tv_dialogue_zh"]) if measure else None
+        else:
+            seconds = measure(words)
+        if measure is None:
+            return True
+        if seconds is None or seconds > words.get("tv_max_seconds", float("inf")):
+            return False
+        words["tv_clip_seconds"] = seconds
+        return True
+
+    def _idle_tv_report(self, state, event, task):
+        from .tv_race_integration import reviewed_alerts
+        if self._tv_last_report_ms is not None and state.source_timestamp_ms - self._tv_last_report_ms < 15000:
+            return None
+        for words in reviewed_alerts(state, "NONE", ""):
+            subject = (words["tv_dialogue_id"], str(words.get("tv_alert_key", "")))
+            already_heard = (subject in self._tv_report_heard if words.get("tv_once_per_session")
+                             else self._tv_report_heard.get(subject) == state.lap_number)
+            if not already_heard and self._tv_clip_fits(words):
+                break
+        else:
+            return None
+        return _SpeechEnvelope(
+            job=SpeechJob(output_event_id=self._next_output_event_id(),
+                          interaction_session_id=event.get("interaction_session_id", "runtime:unknown"),
+                          turn_id=event.get("turn_id", "turn:unknown"), request_id=event.get("request_id", "req:unknown"),
+                          snapshot_binding_id=event.get("snapshot_binding_id", "snap:unknown"),
+                          source_kind="strategy_broadcast", action_code="TV_RACE_REPORT", priority=20,
+                          speak_text=words["tv_dialogue_zh"], cancelable=True,
+                          persona_id=self.persona.persona_id, voice_profile_id=self.persona.voice_profile_id,
+                          metadata={**words, "tv_race_trigger": "NONE", "semantic_subject": subject,
+                                    "repeatable": False}),
+            interaction_input_event=event, task_handle=task)
 
     def _build_query_envelope(
         self,
@@ -143,6 +269,9 @@ class OutputEnvelopeBuilder:
 
 
     def _build_personality_opportunity(self, state, input_event, task_handle):
+        if not state.personality or (self._personality_dialogue.race_goal_due(state)
+                and (self._active_envelope or self._pending_envelope or self.query_busy())):
+            return None
         if self._attack_mode.opportunities.owns_overtake_announcement(state.personality):
             return None
         return self._personality_dialogue.opportunity(
@@ -194,11 +323,15 @@ class OutputEnvelopeBuilder:
         state: SessionState,
         interaction_input_event: dict[str, Any],
         task_handle: dict[str, Any],
+        allow_exit: bool,
     ) -> _SpeechEnvelope | None:
-        reminder = self._corner_gear_assist.maybe_build_reminder(state=state)
+        reminder = self._corner_gear_assist.maybe_build_reminder(
+            state=state, clip_duration=getattr(self.backend, "clip_duration", None),
+            allow_exit=allow_exit, allow_timed_entry=allow_exit)
         if reminder is None:
             return None
         assist_snapshot = self._corner_gear_assist.snapshot()
+        timed = reminder.target.phase == "exit" or reminder.target.entry_gear_by_m is not None
         return _SpeechEnvelope(
             job=SpeechJob(
                 output_event_id=self._next_output_event_id(),
@@ -208,13 +341,16 @@ class OutputEnvelopeBuilder:
                 snapshot_binding_id=str(interaction_input_event.get("snapshot_binding_id") or f"snap:{state.session_uid}:unknown"),
                 source_kind="corner_gear_assist",
                 action_code=reminder.action_code,
-                priority=91,
+                priority=15 if timed else 91,
                 speak_text=reminder.speak_text,
                 cancelable=True,
                 persona_id=self.persona.persona_id,
                 voice_profile_id=self.persona.voice_profile_id,
                 metadata={
                     "source": "corner_gear_assist",
+                    "clip_seconds": reminder.clip_seconds,
+                    "timed_gear_cue": timed,
+                    "repeatable": not timed,
                     "target": reminder.target.to_dict(),
                     "assist_state": assist_snapshot,
                     "persona_id": self.persona.persona_id,
@@ -359,24 +495,21 @@ class OutputEnvelopeBuilder:
         task_handle: dict[str, Any],
     ) -> _SpeechEnvelope | None:
         opportunities = self._attack_mode.opportunities
-        cue = opportunities.observe(state, decision, completed_wing=self._wing_completed)
+        heard = self._heard_resource_alerts.intersection(self._announced_episodes)
+        cue = opportunities.observe(state, decision, completed_wing=self._wing_completed, heard_alerts=heard,
+                                    clip_duration=getattr(self.backend, "clip_duration", None))
         decision.debug["attack_opportunity"] = opportunities.snapshot()
-        if self._attack_mode.manages_opportunities(
-                automatic=self._personality_dialogue.enabled, live_decision=decision.record is not None
-        ) or (cue is not None and cue.state == "outcome"):
+        if self._attack_mode.manages_opportunities(state, decision) or (cue is not None and cue.state == "outcome"):
             self._refresh_attack_advisories(state, decision)
-            if cue is None or self.query_busy() or self._personality_dialogue.quiet and cue.state in {"forming", "outcome", "forecast"}:
+            if cue is None or self.query_busy():
+                return None
+            if cue.state == "forming" and not self._attack_mode.status().enabled:
                 return None
             # A withdrawal replaces stale attack advice. Defense and higher safety calls retain precedence.
             if decision.messages and decision.messages[0].code == "DEFEND_WINDOW":
                 return None
-            text, personality = self._personality_dialogue.battle(state, "attack", cue.metadata, cue.text)
-            if text is None:
-                return None
-            if personality:
-                cue.metadata["key_seconds"] = personality["key_seconds"]
-                cue.metadata["speech_deadline"] = cue.metadata["observed_s"] + personality["runway_s"]
-            reminder = AttackModeReminder(text, {
+            _, personality = self._personality_dialogue.personalize(state, cue.text, protected=True)
+            reminder = AttackModeReminder(cue.text, {
                 "forecast": "ATTACK_FORECAST", "forming": "ATTACK_MODE_FORMING", "actionable": "ATTACK_MODE_REMINDER",
                 "withdrawal": "ATTACK_MODE_WITHDRAW", "outcome": "ATTACK_OUTCOME",
             }[cue.state], cue.state, {"attack_opportunity": cue.metadata, "repeatable": False,
@@ -425,8 +558,8 @@ class OutputEnvelopeBuilder:
             metadata = envelope.job.metadata.get("attack_opportunity")
             if metadata is None:
                 return False
-            if self._personality_dialogue.quiet and metadata["phase"] in {"forming", "outcome", "forecast"}:
-                return True
+            if "duel_id" in metadata:
+                return not validate_attack_cue(metadata, state, code, starting=starting, completed_wing=self._wing_completed)
             if not starting and metadata["phase"] == "forecast":
                 # A queued cue must always pass strict validation before it starts.
                 if not validate_attack_cue(metadata, state, code, starting=False,

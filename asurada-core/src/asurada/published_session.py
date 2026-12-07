@@ -6,6 +6,10 @@ import stat
 import time
 from pathlib import Path
 
+# Telemetry is published in whole wall-clock milliseconds. A sub-millisecond
+# difference from rounding must not retire an otherwise current session.
+FUTURE_ROUNDING_TOLERANCE_MS = 1
+
 
 class PublishedSessionProbe:
     def __init__(self, path, *, stale_after_ms=15000, wall_clock=time.time):
@@ -36,6 +40,6 @@ class PublishedSessionProbe:
         if isinstance(observed,bool) or not isinstance(observed,(int,float)) or not math.isfinite(observed):
             raise ValueError('invalid_latest_snapshot_time')
         age = self.wall_clock()*1000-observed
-        if age < 0 or age > self.stale_after_ms:
+        if age < -FUTURE_ROUNDING_TOLERANCE_MS or age > self.stale_after_ms:
             raise ValueError('latest_snapshot_not_current')
         return row

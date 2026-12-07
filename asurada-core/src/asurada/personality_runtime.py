@@ -278,12 +278,16 @@ class PersonalityRuntime:
         tone = ("concerned" if emotion["concern"] * self.profile.empathy >= .25 else
                 "firm" if caution or risky or emotion["tyre_concern"] * self.profile.stubbornness >= .23 else
                 "excited" if emotion["excitement"] * self.profile.competitiveness >= .30 else "calm")
-        gaps = state.player.gap_ahead_s, state.player.gap_behind_s
+        ahead, behind = state.player.gap_ahead_s, state.player.gap_behind_s
+        if ahead is None:
+            front_clear = state.player.position == 1 and state.raw.get("session_type") in RACE_SESSIONS
+        else:
+            front_clear = ahead >= 1.25 and labels.attack_state == "closed"
         brake = state.raw.get("brake")
         steer = state.raw.get("steer")
         settled_finish = self.finish is not None and state.player.speed_kph <= 40
-        light_driving = (pit == 0 and state.raw.get("result_status") == 2 and all(g is not None and g >= 1.25 for g in gaps)
-                         and labels.attack_state == "closed" and labels.defend_state == "clear")
+        light_driving = (pit == 0 and state.raw.get("result_status") == 2 and front_clear
+                         and behind is not None and behind >= 1.25 and labels.defend_state == "clear")
         safe_output = (not paused and labels.race_state == "green" and labels.dynamics_state == "stable"
                     and labels.tyre_state == "stable" and not tyre_alert(
                         state.raw.get("tyres_damage_pct"), state.raw.get("tyres_wear_pct"))

@@ -30,17 +30,18 @@ def front_runway(state, rival, forecast=None):
 
 
 def battle_line(state, direction, meta, fallback, last, hint):
-    rear = direction == "defence"
+    if direction != "defence":
+        return fallback, {}
     forecast = meta.get("forecast") or {}
     approach = meta.get("approach") or {}
     closing = meta.get("closing") or {}
-    target = meta.get("target") if rear else meta.get("front_car_index")
+    target = meta.get("target")
     rival = next((car for car in state.rivals if car.car_index == target), None)
     if rival is None:
         return fallback, {}
-    name = forecast.get("name") or rival.name or ("后车" if rear else "前车")
+    name = forecast.get("name") or rival.name or "后车"
     if name.startswith("Car ") and name[4:].isdigit():
-        name = "后车" if rear else "前车"
+        name = "后车"
     location = forecast.get("label", "").removeprefix("前面")
     now = state.raw["session_time_s"]
     same = last and last["target"] == target and 0 <= now - last["clock_s"] <= 45
@@ -50,7 +51,7 @@ def battle_line(state, direction, meta, fallback, last, hint):
                               key_seconds=meta["key_seconds"], runway_s=meta["speech_deadline"] - now,
                               previous_target=target if same else None, stage=hint.stage if hint else None,
                               tone="calm")
-    if rear and "contact_s" in meta:
+    if "contact_s" in meta:
         return fallback, dict(battle=direction, target=target, clock_s=now, key_phrase=meta["key_phrase"],
                               key_seconds=meta["key_seconds"], runway_s=meta["contact_s"],
                               previous_target=target if same else None, stage=hint.stage if hint else None,
@@ -59,43 +60,24 @@ def battle_line(state, direction, meta, fallback, last, hint):
         core = approach["text"].rstrip("。")
         detail = f"{name}追上来了"
         room = approach["earliest_s"]
-    elif rear and not forecast:
+    elif not forecast:
         core = f"{name}在追"
         detail = ""
         room = closing["earliest_s"]
-    elif forecast:
+    else:
         # Generated segment indices are not necessarily official corner numbers.
         place = "直道末端" if location == "长直道尽头" else location or "直道尽头"
-        core = f"守{place}" if rear else f"{place}找机会"
+        core = f"守{place}"
         slope = forecast.get("trend_s_per_s") or 0
-        if rear:
-            detail = f"{name}还在逼近" if same and slope > .02 else (
-                f"{name}在逼近" if slope > .02 else f"后面是{name}")
-            room = min(forecast["eta_s"], closing.get("earliest_s", float("inf")))
-            if forecast.get("gap_s", 10) < .35 and slope > 0:
-                # Close behind: give the actionable location before identification.
-                detail = "" if same else name
-        else:
-            room = front_runway(state, rival, forecast)
-            gain = forecast.get("section_gain_s")
-            if hint and hint.stage >= 1 and gain is not None and gain > .1:
-                detail = f"上几圈这段比{name}快" if len(forecast.get("section_times", [])) >= 2 else f"上一段计时比{name}快"
-            elif forecast.get("drs_allowed") is True:
-                detail = f"对{name}可以用尾翼"
-            elif slope > .02:
-                detail = f"还在追近{name}" if same else f"你在追近{name}"
-            else:
-                detail = f"前面是{name}"
-    else:
-        # Preserve the result/withdrawal verdict and its uncertainty.
-        core = fallback.rstrip("。")
-        detail = f"对手是{name}"
-        room = meta["latest_useful_s"] - now
-        if phase in {"forming", "actionable"}:
-            room = min(room, front_runway(state, rival))
+        detail = f"{name}还在逼近" if same and slope > .02 else (
+            f"{name}在逼近" if slope > .02 else f"后面是{name}")
+        room = min(forecast["eta_s"], closing.get("earliest_s", float("inf")))
+        if forecast.get("gap_s", 10) < .35 and slope > 0:
+            # Close behind: give the actionable location before identification.
+            detail = "" if same else name
     # With room for only one clause, deliver the action first. A brief generic
     # alarm can point out closure without spending the entire deadline on a long name.
-    if rear and not forecast and not approach and phrase_seconds(core) + .3 > room:
+    if not forecast and not approach and phrase_seconds(core) + .3 > room:
         core = "后车逼近"
     core_s = phrase_seconds(core)
     if phase not in {"outcome", "withdrawal"} and room < core_s + .3:
@@ -105,7 +87,7 @@ def battle_line(state, direction, meta, fallback, last, hint):
     else:
         text = core + "。"
     tone = hint.tone if hint else "calm"
-    if rear and tone == "excited":
+    if tone == "excited":
         tone = "firm"
     return text, dict(battle=direction, target=target, clock_s=now, key_phrase=core,
                       key_seconds=core_s, runway_s=min(room, 600), previous_target=last["target"] if same else None,

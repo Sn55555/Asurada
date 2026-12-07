@@ -74,7 +74,7 @@ const state = {
 
 const demoPayload = {
   session: { track: 'Standby', lap_number: 0, total_laps: 0, position: 0, weather: 'N/A' },
-  car: { speed_kph: 0, gear: 0, rpm: 0, drs_open: false, ers_pct: 0, fuel_laps_remaining: 0 },
+  car: { speed_kph: 0, gear: 0, rpm: 0, drs_open: false, ers_pct: 0, fuel_laps_remaining: null },
   tyres: { wear_pct_corners: [0, 0, 0, 0], surface_temperature_c: [0, 0, 0, 0], inner_temperature_c: [0, 0, 0, 0] },
   damage: { body_damage_pct: 0, powertrain_damage_pct: 0 },
   gaps: { ahead_s: null, behind_s: null, ahead_source: 'missing', behind_source: 'missing', front_rival_name: '-', rear_rival_name: '-' },

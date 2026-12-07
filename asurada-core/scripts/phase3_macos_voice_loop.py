@@ -6,6 +6,7 @@ import json
 import os
 import queue
 import select
+import socket
 import sys
 import threading
 import time
@@ -170,6 +171,7 @@ def main() -> int:
         race_radio=RaceRadio(latest=lambda: wait_for_state_and_message(session_log_path, args.row, wait_seconds=0))
             if args.race_dialogue else None,
         enable_llm_sidecar=True if args.enable_llm_sidecar else None,
+        local_race_default=args.recognizer_backend == "macos_speech",
         llm_timeout_ms=args.llm_timeout_ms,
     )
     state_ref: dict[str, Any] = {
@@ -208,6 +210,7 @@ def main() -> int:
             print(f"wake_word=enabled phrases={list(wake_phrases)} window_ms={args.wake_window_ms}")
         print(
             f"llm_sidecar enabled={coordinator.enable_llm_sidecar} "
+            f"local_open_race={coordinator.local_race_default} "
             f"backend={coordinator.llm_explainer.backend.name} "
             f"timeout_ms={coordinator.llm_timeout_ms}"
         )
@@ -220,7 +223,8 @@ def main() -> int:
             print("mode=manual commands: Enter to listen, s + Enter to stop, r to reload, q to quit")
         else:
             print("mode=continuous controls: s + Enter to stop, r + Enter to reload, q + Enter to quit")
-            print("continuous listening is active; say the wake phrase and query in one sentence.")
+            if not args.disable_wake_word:
+                print("Say the wake phrase and query in one sentence.")
 
         pump = None
 
@@ -239,6 +243,7 @@ def main() -> int:
         control.start()
         listeners.callback(control.close)
 
+        waiting_reason = None
         while True:
             if args.manual:
                 command = control.wait_command()
@@ -280,11 +285,16 @@ def main() -> int:
                 state_ref["primary_message"] = primary_message
                 _print_state_transition(previous_state, state)
 
-            if not _bind_current_voice_session(voice_output, state):
-                print("telemetry_not_current: 等待新遥测，请恢复驾驶后再次开始聆听。")
+            bound = _bind_current_voice_session(voice_output, state)
+            if not bound:
+                reason = "telemetry_not_current: 等待新遥测。" if bound is False else "speech_reconnecting: 等待语音服务。"
+                if args.manual or waiting_reason != reason:
+                    print(reason)
+                waiting_reason = reason
                 if not args.manual:
                     time.sleep(max(args.loop_idle_ms, 250) / 1000.0)
                 continue
+            waiting_reason = None
             now_ms = int(time.time() * 1000)
             downlink_active = voice_output.is_playing() or _is_downlink_playback_active()
             if downlink_was_active and not downlink_active:
@@ -323,6 +333,9 @@ def main() -> int:
             finally:
                 _publish_microphone(voice_output, "idle", 30)
             print(f"recognizer status={result.status} transcript={result.transcript_text!r}")
+            if result.transcript_text:
+                meta = result.metadata or {}
+                print(f"last_word_end_ms={meta.get('last_word_end_ms')} last_mic_signal_ms={meta.get('last_mic_signal_ms')} recognized_at_ms={result.ended_at_ms}")
             if args.show_recognizer_json:
                 print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
             if result.status not in {"recognized", "recognized_partial"} or not result.transcript_text.strip():
@@ -348,14 +361,23 @@ def main() -> int:
             if args.row == "latest":
                 state, primary_message = wait_for_state_and_message(session_log_path, args.row, wait_seconds=0)
                 state_ref.update(state=state, primary_message=primary_message)
-            processing = coordinator.process_completed_turn(
-                state=state,
-                turn=turn,
-                voice_output=interruption.output_for(turn_context),
-                primary_message=primary_message,
-                render=not args.use_sidecar_tts,
-                context=turn_context,
-            )
+            try:
+                processing = coordinator.process_completed_turn(
+                    state=state,
+                    turn=turn,
+                    voice_output=interruption.output_for(turn_context),
+                    primary_message=primary_message,
+                    render=not args.use_sidecar_tts,
+                    context=turn_context,
+                )
+            except (socket.timeout, TimeoutError, ConnectionError, FileNotFoundError) as exc:
+                print(f"turn_discarded=speech_connection:{exc}")
+                continue
+            except RuntimeError as exc:
+                if not (_expired_voice_turn(exc) or _speech_busy(exc)):
+                    raise
+                print(f"turn_discarded={exc}")
+                continue
             _print_processing_summary(processing.to_dict())
             if processing.status == 'cancelled':
                 print(f"voice_turn_cancel_reason={interruption.cancel_reason or 'user_stop_or_turn_replaced'}")
@@ -654,12 +676,29 @@ def _publish_microphone(voice_output, state, ttl_s):
         pass
 
 
+def _expired_voice_turn(exc):
+    reason = str(exc).removeprefix("ValueError: ")
+    return reason in {"latest_snapshot_not_current", "speech_answer_snapshot_expired",
+                      "speech_answer_context_changed", "speech_answer_facts_changed",
+                      "speech_answer_evidence_changed", "speech_session_not_authoritative",
+                      "speech_cancelled_by_stop_barrier", "speech_tv_answer_no_longer_supported",
+                      "speech_pit_cooperation_context_changed"}
+
+
+def _speech_busy(exc):
+    return str(exc).removeprefix("TimeoutError: ") in {"speech_dispatch_busy", "speech_request_expired"}
+
+
 def _bind_current_voice_session(voice_output, state):
     try:
         voice_output.bind_session(state)
         return True
+    except (socket.timeout, TimeoutError, ConnectionError, FileNotFoundError):
+        return None
     except (RuntimeError, ValueError) as exc:
-        if 'latest_snapshot_not_current' not in str(exc):
+        if _speech_busy(exc):
+            return None
+        if not _expired_voice_turn(exc):
             raise
         return False
 

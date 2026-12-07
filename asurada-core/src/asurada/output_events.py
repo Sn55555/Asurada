@@ -172,10 +172,13 @@ class OutputEventRenderer:
             merged_metadata["stop_confirmed_ms"] = round((speech_time() - job.metadata["stop_requested_at"]) * 1000, 3)
         if "personality" in job.metadata:
             merged_metadata["personality"] = job.metadata["personality"]
-        for field in ("render_voice", "render_delivery", "render_rate", "render_follow_rate"):
+        for field in ("tv_dialogue_id", "tv_dialogue_use", "tv_dialogue_prompt_id", "tv_dialogue_turn_start_ms",
+                      "render_voice", "render_delivery", "render_rate", "render_follow_rate",
+                      "race_voice_route", "race_voice_language", "race_voice_pack", "race_voice_spoken"):
             if field in job.metadata:
                 merged_metadata[field] = job.metadata[field]
-        for field in ("pit_recommendation_id", "fuel_recommendation_id", "wing_levels", "wing_corner", "wing_compensation"):
+        for field in ("pit_recommendation_id", "fuel_recommendation_id", "wing_levels", "wing_corner", "wing_compensation",
+                      "front_car_index", "contact_id"):
             if field in job.metadata:
                 merged_metadata[field] = job.metadata[field]
         if "attack_opportunity" in job.metadata:
@@ -188,6 +191,19 @@ class OutputEventRenderer:
             merged_metadata['cancel_requested_by_request_id'] = job.metadata['cancel_requested_by_request_id']
         if metadata:
             merged_metadata.update(metadata)
+        spoken_caption = job.metadata.get("tv_source_caption", job.speak_text)
+        if job.metadata.get("tv_fallback_caption") and merged_metadata.get("tv_dialogue_id"):
+            spoken_caption = job.metadata["tv_fallback_caption"]
+            merged_metadata["tv_fallback_from_id"] = merged_metadata.pop("tv_dialogue_id")
+            merged_metadata.pop("tv_dialogue_use", None)
+        if source_id := merged_metadata.get("tv_dialogue_id"):
+            from .tv_dialogue import tv_dialogue_line
+            source = tv_dialogue_line(source_id)
+            merged_metadata["tv_source_turns"] = [
+                {"speaker": t.speaker, "zh": t.chinese, "ja": t.japanese,
+                 "start_ms": t.start_ms, "end_ms": t.end_ms, "anchor": t.start_ms == source.start_ms}
+                for t in source.turns
+            ]
         return OutputLifecycleEvent(
             output_session_id=self.output_session_id,
             output_event_id=job.output_event_id,
@@ -199,7 +215,7 @@ class OutputEventRenderer:
             turn_id=job.turn_id,
             request_id=job.request_id,
             snapshot_binding_id=job.snapshot_binding_id,
-            speak_text=job.speak_text,
+            speak_text=spoken_caption,
             metadata=merged_metadata,
         )
 

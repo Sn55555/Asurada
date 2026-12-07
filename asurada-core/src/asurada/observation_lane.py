@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from concurrent.futures import Future
+from contextlib import contextmanager
 from copy import deepcopy
+from threading import Lock
 import time
 from typing import Any, Callable
 
@@ -25,6 +27,19 @@ class ObservationLane:
                             failed=0, cancelled=0)
         self._last_error = None
         self._closed = False
+        self._progress_lock = Lock()
+        self._running_model = None
+
+    @contextmanager
+    def model_call(self, binding, name):
+        sample = {**binding, 'model': name}
+        with self._progress_lock:
+            self._running_model = sample
+        try:
+            yield
+        finally:
+            with self._progress_lock:
+                self._running_model = None
 
     def reopen(self) -> None:
         # Keep the same worker slot: an uncooperative old model must finish
@@ -82,7 +97,12 @@ class ObservationLane:
             if ((latest['binding']['session_uid'], latest['binding']['epoch']) != scope
                     or now - latest['submitted_monotonic'] > self.result_ttl_s):
                 latest = None
+        with self._progress_lock:
+            running = self._running_model
+        if running and (running['session_uid'], running['epoch']) != scope:
+            running = None
         return {'counts': dict(self._counts), 'inflight': self._future is not None,
+                'running_model': dict(running) if running else None,
                 'latest': deepcopy(latest), 'last_error': self._last_error,
                 'closed': self._closed}
 

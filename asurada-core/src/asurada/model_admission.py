@@ -9,7 +9,7 @@ MODEL_NAMES = frozenset({
     "strategy_action", "fuel_risk", "ers_risk", "tyre_risk", "dynamics_risk",
     "front_pressure", "rear_pressure", "rival_pressure", "entry_quality",
     "apex_quality", "exit_traction", "future_tyre_wear_delta",
-    "future_grip_drop_score", "defence_cost",
+    "future_grip_drop_score", "defence_cost", "attack_opportunity", "front_attack_commit",
 })
 MODES = frozenset({"disabled", "observe", "active"})
 

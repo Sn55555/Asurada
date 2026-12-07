@@ -2,8 +2,10 @@
   "track": "Shanghai",
   "lap_length_m": 5438.675,
   "source": {
-    "braking_zones_svg": "/Users/sn5/asurada_simulator/tools/f1_recorder/data/20260319_015115_shanghai_lap_braking_zones.svg",
-    "corner_mins_svg": "/Users/sn5/asurada_simulator/tools/f1_recorder/data/20260319_015115_shanghai_lap_corner_mins.svg"
+    "braking_zones_svg": "asurada_simulator/tools/f1_recorder/data/20260319_015115_shanghai_lap_braking_zones.svg",
+    "corner_mins_svg": "asurada_simulator/tools/f1_recorder/data/20260319_015115_shanghai_lap_corner_mins.svg",
+    "t7_geometry": "https://github.com/shfonic/ShfonicDashTracks/blob/c8552d6c1a5c51920dc4a6c4d45414d3d65fee35/tracks/f1-25_shanghai.json",
+    "t7_gear": "Session 7308461458173060322, complete valid laps 1, 2, 4-9. First observed 5-to-6 shift at 1816.4-1822.1 m; sixth throughout T7 (1882-2196 m)."
   },
   "braking_zones": [
     {"name": "T14 Entry", "start_m": 4653.0, "end_m": 4751.0},
@@ -15,16 +17,16 @@
   ],
   "corner_apexes": [
     {"name": "T1/T2", "distance_m": 890.0, "window_m": 95.0},
-    {"name": "T3", "distance_m": 996.0, "window_m": 70.0},
-    {"name": "T6", "distance_m": 1590.0, "window_m": 90.0},
-    {"name": "T7", "distance_m": 2403.0, "window_m": 75.0},
+    {"name": "T3", "distance_m": 996.0, "window_m": 70.0, "exit_gear": 4, "exit_shift_m": 1025.0},
+    {"name": "T6", "distance_m": 1590.0, "window_m": 90.0, "exit_gear": 3, "exit_shift_m": 1645.0},
+    {"name": "T7", "distance_m": 2086.0, "window_m": 75.0, "recommended_gear": 6, "entry_gear_by_m": 1810.0},
     {"name": "T8", "distance_m": 2533.0, "window_m": 80.0},
     {"name": "T9", "distance_m": 2620.0, "window_m": 65.0},
-    {"name": "T10", "distance_m": 2700.0, "window_m": 65.0},
+    {"name": "T10", "distance_m": 2700.0, "window_m": 65.0, "exit_gear": 5, "exit_shift_m": 2735.0},
     {"name": "T11", "distance_m": 3167.0, "window_m": 90.0},
     {"name": "T12", "distance_m": 3247.0, "window_m": 80.0},
     {"name": "T13", "distance_m": 3330.0, "window_m": 80.0},
-    {"name": "T14", "distance_m": 4806.0, "window_m": 110.0},
+    {"name": "T14", "distance_m": 4806.0, "window_m": 110.0, "exit_gear": 3, "exit_shift_m": 4855.0},
     {"name": "T16", "distance_m": 5184.0, "window_m": 85.0}
   ],
   "semantic_segments": [

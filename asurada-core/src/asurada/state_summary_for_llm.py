@@ -50,7 +50,10 @@ def build_state_summary_for_llm(
         "gap_behind_s": player.gap_behind_s,
         "drs_available": player.drs_available,
         "ers_pct": valid_percentage(player.ers_pct),
-        "fuel_laps_remaining": player.fuel_laps_remaining,
+        "fuel_laps_remaining": (
+            None if state.raw.get("fuel_laps_remaining_source") == "raw_protocol_fallback"
+            else player.fuel_laps_remaining
+        ),
         "speed_kph": player.speed_kph,
         "tyre": {
             "compound": player.tyre.compound,

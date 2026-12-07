@@ -81,7 +81,12 @@ class _Handler(socketserver.BaseRequestHandler):
     def handle(self):
         self.request.settimeout(1.)
         try:
-            result=self.server.owner.dispatch(read_message(self.request))
+            request = read_message(self.request)
+            if request.get("method") == "open_cockpit_audio":
+                from .cockpit_audio import serve_audio
+                serve_audio(self.server.owner, self.request, request)
+                return
+            result=self.server.owner.dispatch(request)
             write_message(self.request,{'ok':True,'result':result})
         except Exception as error:
             try:write_message(self.request,{'ok':False,'error':f'{type(error).__name__}: {error}'})
@@ -103,6 +108,7 @@ class SpeechService:
         self._authority_thread = None
         self._last_delivery_state = None
         self.authority_error = None
+        self.last_authority_loss = None
         self.server=None;self.thread=None;self.driver=None;self.lock=None;self._closing=False
     def start(self):
         self.path.parent.mkdir(parents=True,exist_ok=True)
@@ -121,6 +127,8 @@ class SpeechService:
             self.server=_Server(str(self.path),_Handler)
             os.chmod(self.path,0o600)
             self.server.slots=threading.BoundedSemaphore(8);self.server.owner=self
+            prepare=getattr(self.output.backend,"prepare",None)
+            if prepare:prepare()
             self.driver=SpeechOutputDriver(self.output);self.driver.__enter__()
             self.thread=threading.Thread(target=self.server.serve_forever,kwargs={'poll_interval':.05},daemon=True)
             self.thread.start()
@@ -130,6 +138,8 @@ class SpeechService:
         except BaseException:
             if self.server is not None:
                 self.server.server_close();self.path.unlink(missing_ok=True);self.server=None
+            close=getattr(self.output.backend,"close",None)
+            if close:close()
             self.lock.close();self.lock=None
             raise
         return self
@@ -141,15 +151,20 @@ class SpeechService:
                 state = self._last_delivery_state
                 if state is None:
                     continue
+                failure = None
                 try:
                     row = self.session_probe.read_snapshot()
                     valid = (row['session_uid'], row['session_epoch']) == (state.session_uid, state.session_epoch)
+                    if not valid:
+                        failure = "session_scope_changed"
                     evidence = self.output.pit_feedback
                     if valid and evidence is not None and evidence.needs_snapshot(row["source_timestamp_ms"]):
                         self.output.observe_pit_evidence(decode_snapshot(row))
-                except (ValueError, OSError):
+                except (ValueError, OSError) as exc:
                     valid = False
+                    failure = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
                 if not valid:
+                    self.last_authority_loss = {"reason": failure, "timestamp_ms": int(time.time() * 1000)}
                     self.output.end_pit_evidence("telemetry_authority_lost")
                     event = build_snapshot_query_input_event(state=state, query_kind='stop')
                     self.output.emit_control_query_bundle(state=state, bundle={
@@ -186,7 +201,12 @@ class SpeechService:
                 elif job is not None:
                     if not self.output._personality_dialogue.context_current(latest, live=True):
                         raise ValueError('personality_context_no_longer_safe')
-                    if method == 'emit':
+                    if method == 'emit' and job.action_code == "PERSONALITY_RACE_GOAL":
+                        dialogue = self.output._personality_dialogue
+                        if (not dialogue.race_goal_due(latest)
+                                or job.metadata.get("tv_goal_gain_id") != dialogue.completed_gain_id):
+                            raise ValueError("race_goal_question_no_longer_applicable")
+                    elif method == 'emit':
                         hint = latest.personality
                         context = job.metadata["personality"]
                         if (hint.event_id != context["event_id"] or hint.opportunity != context["opportunity"]
@@ -196,7 +216,7 @@ class SpeechService:
                 if method == 'emit_personality_reply':
                     return latest
             if method in ('emit_query_response', 'emit_voice_query_bundle'):
-                validate_query_applicability(method, params, incoming_state, decode_snapshot(latest_row))
+                validate_query_applicability(method, params, incoming_state, decode_snapshot(latest_row), job=job)
             elif method == 'emit':
                 latest = decode_snapshot(latest_row)
                 validate_strategy_applicability(params, incoming_state, latest)
@@ -209,7 +229,7 @@ class SpeechService:
                         raise ValueError("wing_advice_no_longer_applicable")
             return incoming_state
 
-    def dispatch(self,request):
+    def dispatch(self,request,*,cockpit_backend=None):
         if request.get('version')!='speech-ipc-v1':raise ValueError('unsupported_speech_protocol')
         request_id=request['request_id']
         if not isinstance(request_id,str) or not 1<=len(request_id)<=128:raise ValueError('invalid_request_id')
@@ -238,7 +258,7 @@ class SpeechService:
             with self.output.submission_guard(guard):
                 if method=='health':
                     value=dict(protocol='speech-ipc-v1',pid=os.getpid(),backend=type(self.output.backend).__name__,scope=self.output._session_scope,driver_error=self.driver.last_error,
-                               session_source=str(self.session_source) if self.session_source else None, authority_error=self.authority_error,
+                               session_source=str(self.session_source) if self.session_source else None, authority_error=self.authority_error, last_authority_loss=self.last_authority_loss,
                                playback_health=dict(self.output.playback_health),
                                personality_enabled=self.output._personality_dialogue.enabled,
                                humor_enabled=self.output._personality_dialogue.humor_enabled,
@@ -295,6 +315,10 @@ class SpeechService:
                         raise ValueError('invalid_personality_request')
                     state = self._last_delivery_state if self.session_probe else decode_snapshot(params['state'])
                     value = self.output.emit_personality_reply(state=state, text=text, request_id=token, render=False)
+                elif method == 'radio_context':
+                    value = self.output.radio_context()
+                elif method == 'open_cockpit_audio' and cockpit_backend is not None:
+                    value = self.output.open_cockpit_turn(request_id, cockpit_backend, params["owner"], params["scope"])
                 elif method=='is_playing':value=self.output.is_playing()
                 elif method=='playback_status':value=self.output.playback_status()
                 elif method=='events':
@@ -319,7 +343,7 @@ class SpeechService:
                 else:raise ValueError('unsupported_speech_operation')
             # Read pages have no side effect to deduplicate. Caching 128 large
             # pages would multiply the event stream's bounded retention.
-            if method != 'events':
+            if method not in {'events', 'radio_context', 'open_cockpit_audio'}:
                 self._results[request_id]=(fingerprint,value)
             while len(self._results)>128:self._results.popitem(last=False)
             return value
@@ -338,7 +362,10 @@ class SpeechService:
         try:
             stopped=self.driver.close() if self.driver else True
             # A replacement owner must not start before playback stop is confirmed.
-            if stopped and self.lock:self.lock.close();self.lock=None
+            if stopped:
+                close=getattr(self.output.backend,"close",None)
+                if close:close()
+                if self.lock:self.lock.close();self.lock=None
             return stopped
         finally:self._dispatch_lock.release()
 

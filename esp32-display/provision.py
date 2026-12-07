@@ -3,12 +3,18 @@ import argparse
 import getpass
 import subprocess
 import time
+from pathlib import Path
 import serial
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--port', default='/dev/cu.usbmodem101')
+parser.add_argument('--port')
 parser.add_argument('--dialog', action='store_true', help='Use local macOS dialogs, including hidden password input')
 args = parser.parse_args()
+if not args.port:
+    ports = sorted(Path('/dev').glob('cu.usbmodem*'))
+    if len(ports) != 1:
+        parser.error('无法唯一确认 USB 串口，请用 --port 指定。')
+    args.port = str(ports[0])
 
 def dialog(prompt, hidden=False):
     script = f'text returned of (display dialog "{prompt}" default answer ""' + (' with hidden answer' if hidden else '') + ' buttons {"取消", "连接"} default button "连接")'

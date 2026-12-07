@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from .attack_opportunity import front_target
+from .attack_opportunity import attack_target
 from .asr_fast import FastIntentResult
 from .conversation_context import ConversationContext
 from .models import SessionState, StrategyMessage
@@ -24,6 +25,43 @@ class SemanticIntentResult:
         return asdict(self)
 
 
+def corner_gear_command(text: str) -> str | None:
+    spoken = re.sub(r"[\s，。！？、,.!?]", "", text).removeprefix("阿斯拉达").replace("挡位", "档位")
+    topic = r"(?:每个弯道|每个弯)?(?:入弯|出弯|弯道)?档位(?:语音)?(?:提示|建议|提醒)?"
+    if re.fullmatch(rf"(?:请|帮我)?(?:开启|打开|启动|开){topic}", spoken):
+        return "enable_corner_gear_assist"
+    if re.fullmatch(rf"(?:请|帮我)?(?:关闭|关掉|取消|关){topic}", spoken):
+        return "disable_corner_gear_assist"
+    if re.fullmatch(rf"{topic}(?:现在)?(?:开了吗|开着吗|有没有开|还开着吗|状态)", spoken):
+        return "corner_gear_assist_status"
+    return None
+
+
+def _race_question(state, text):
+    from .capabilities.pit import pit_speed_question
+    from .capabilities.resources import ers_deploy_question
+    from .capabilities.session import race_incident_question
+    from .drs_radio import drs_query_kind, drs_question
+    from .tv_race_integration import reviewed_answer
+
+    spoken = re.sub(r"[\s，。！？、,.!?]", "", text).removeprefix("阿斯拉达")
+    if re.fullmatch(r"候车(?:呢|是谁|差距(?:多少秒?)?|距离多少|落后多少秒)?", spoken):
+        return "rear_gap", "rear_car_homophone"
+    if re.fullmatch(r"(?:我们|我)?(?:建议|应该|该|要)?(?:什么时候|哪一?圈|第几圈|几时)(?:该|要|应该)?进站(?:呢|啊|好|合适)?|(?:建议)?进站(?:窗口|圈数)(?:是多少|是什么|是第几圈|呢)?", spoken):
+        return "pit_timing", "pit_timing_question"
+    if race_incident_question(text):
+        return "track_incident", "race_incident_question"
+    if drs := drs_question(text):
+        return drs_query_kind(drs), "drs_instrument_question"
+    if kind := pit_speed_question(text):
+        return kind, "pit_speed_question"
+    if kind := ers_deploy_question(text):
+        return kind, "ers_deploy_question"
+    if reviewed_answer(state, text):
+        return "tv_race_information", "reviewed_race_question"
+    return None
+
+
 class SemanticNormalizer:
     """Normalize natural language voice input into structured query intents."""
 
@@ -38,6 +76,17 @@ class SemanticNormalizer:
     ) -> SemanticIntentResult:
         transcript_text = fast_intent.transcript_text.strip()
         normalized_text = fast_intent.normalized_text.strip()
+        if fast_intent.lane != "control":
+            from .drs_radio import own_flap_followup
+            question = transcript_text or normalized_text
+            question = own_flap_followup(question, conversation_context, state.source_timestamp_ms) or question
+            match = _race_question(state, question)
+            if match:
+                kind, reason = match
+                return SemanticIntentResult(
+                    status="matched", query_kind=kind, normalized_query_text=question, response_style="structured",
+                    confidence=1.0, reason=reason, metadata={"lane": "structured"},
+                )
         if fast_intent.status == "matched" and fast_intent.query_kind is not None:
             return SemanticIntentResult(
                 status="matched",
@@ -118,7 +167,7 @@ class SemanticNormalizer:
                     or not 0 <= state.source_timestamp_ms - observed_at_ms <= 15_000):
                 return {"strategy_follow_up_target": {"expired": True, "observed_at_ms": state.source_timestamp_ms}}
             return {"strategy_follow_up_target": {**target, "follow_up": True}}
-        front = front_target(state) if kind == "why_not_attack" else None
+        front = attack_target(state) if kind == "why_not_attack" else None
         return {"strategy_follow_up_target": {"front_car_index": front.car_index if front else None,
                                               "observed_at_ms": state.source_timestamp_ms}}
 
@@ -180,6 +229,14 @@ class SemanticNormalizer:
         if self._contains_any(normalized_text, ("那后车呢", "后车呢", "后面呢", "后方呢")):
             return "rear_gap"
 
+        position_question = normalized_text.removeprefix("阿斯拉达").strip("，。！？,!? ")
+        if position_question in (
+            "现在第几名", "现在第几", "我第几", "我第几名", "我是第几名", "我现在第几", "我现在第几名",
+            "现在排第几", "现在排第几名", "我排第几", "我排第几名", "我现在排第几", "我现在排第几名",
+            "我的名次", "我的排名", "我们的名次", "我们第几", "我们现在第几名",
+        ):
+            return "race_position"
+
         if self._contains_any(normalized_text, ("前翼", "鼻翼")):
             return "front_wing_damage_status"
 
@@ -189,7 +246,11 @@ class SemanticNormalizer:
         if self._contains_any(normalized_text, ("发动机", "引擎", "engine", "动力单元")):
             return "engine_damage_status"
 
-        if self._contains_any(normalized_text, ("车损", "损伤", "损坏", "坏了吗", "坏了没")):
+        if ("胎" in normalized_text and self._contains_any(normalized_text, ("损伤", "损坏", "受损", "坏了"))
+                and not self._contains_any(normalized_text, ("进站", "修", "处理", "换胎"))):
+            return "tyre_status"
+
+        if self._contains_any(normalized_text, ("车损", "损伤", "损坏", "受损", "坏了吗", "坏了没")):
             if self._contains_any(normalized_text, ("进站", "pit", "box", "修", "处理", "要不要")):
                 return "damage_pit_advice"
             return "damage_status"
@@ -220,21 +281,22 @@ class SemanticNormalizer:
 
         if self._contains_any(normalized_text, ("燃油", "油量", "油")) and self._contains_any(
             normalized_text,
-            ("还够", "还能跑", "还剩", "够不够", "要不要省", "紧张"),
+            ("还够", "还能跑", "还剩", "够不够", "够跑", "够到", "够吗", "跑到终点", "要不要省", "紧张",
+             "多少公斤", "多少千克", "多少油", "几公斤", "能跑完", "能跑几圈"),
         ):
             return "fuel_status"
-
-        if self._contains_any(normalized_text, ("轮胎", "胎", "胎况")) and self._contains_any(
-            normalized_text,
-            ("状态", "怎么样", "撑得住", "能跑吗", "磨损", "温度"),
-        ):
-            return "tyre_status"
 
         if self._contains_any(normalized_text, ("轮胎", "胎", "胎况")) and self._contains_any(
             normalized_text,
             ("未来几圈", "接下来几圈", "还能撑几圈", "还能撑多久", "会怎么掉", "预计损耗", "掉多快"),
         ):
             return "tyre_wear_outlook"
+
+        if self._contains_any(normalized_text, ("轮胎", "胎", "胎况")) and self._contains_any(
+            normalized_text,
+            ("状态", "怎么样", "撑得住", "能跑吗", "磨损", "损耗", "胎损", "胎耗", "温度"),
+        ):
+            return "tyre_status"
 
         if self._contains_any(normalized_text, ("天气", "下雨", "雨", "路面", "赛道温度", "路况")):
             return "weather_status"
@@ -337,14 +399,16 @@ class SemanticNormalizer:
             ):
                 return "arm_brake_point_assist"
 
-        if self._contains_any(normalized_text, ("档位", "几档", "入弯档位", "弯道档位")):
+        if gear_command := corner_gear_command(normalized_text):
+            return gear_command
+        if self._contains_any(normalized_text, ("档位", "挡位", "几档", "几挡")):
             if self._contains_any(normalized_text, ("关闭", "关掉", "取消", "不用了")):
                 return "disable_corner_gear_assist"
             if self._contains_any(normalized_text, ("开了吗", "开着吗", "状态", "有没有开", "还开着吗")):
                 return "corner_gear_assist_status"
             if self._contains_any(normalized_text, ("开启", "打开", "帮我报", "提醒我", "建议")) and self._contains_any(
                 normalized_text,
-                ("每个弯道", "每个弯", "每一弯", "弯道", "入弯"),
+                ("每个弯道", "每个弯", "每一弯", "弯道", "入弯", "出弯"),
             ):
                 return "enable_corner_gear_assist"
 

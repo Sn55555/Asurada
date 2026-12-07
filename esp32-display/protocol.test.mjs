@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {inflateRawSync} from 'node:zlib';
 import {crc32,encodeFrame,FRAME_BYTES,WIDTH} from './protocol.mjs';
+import {compressFrame} from './transport.mjs';
 function decode(packet,previous=Buffer.alloc(FRAME_BYTES)){
   assert.equal(packet.toString('ascii',0,4),'ASU1');
   assert.equal(packet.readUInt32LE(8),packet.length-20);
@@ -25,4 +27,31 @@ test('unchanged heartbeat and corrupted frame detection',()=>{
   const frame=Buffer.alloc(FRAME_BYTES,0x17),packet=encodeFrame(frame,frame,3);
   assert.equal(packet.length,20);assert.deepEqual(decode(packet,frame),frame);
   const full=encodeFrame(frame,null,4);full[30]^=1;assert.throws(()=>decode(full));
+});
+test('compressed page frames preserve the tile payload, page, and CRC', () => {
+  const pixels = Buffer.alloc(FRAME_BYTES, 0x2a);
+  const original = encodeFrame(pixels, null, 21, 2);
+  const wire = compressFrame(original);
+  assert.equal(wire.toString('ascii', 0, 4), 'ASU2');
+  assert.equal(wire.readUInt32LE(4), 21);
+  assert.equal(wire.readUInt32LE(8), wire.length - 24);
+  assert.equal(wire.readUInt32LE(12), crc32(pixels));
+  assert.equal(wire.readUInt32LE(16), 0x80000000 + 225);
+  assert.equal(wire.readUInt32LE(20), 2);
+  assert.deepEqual(inflateRawSync(wire.subarray(24)), original.subarray(24));
+  const keepalive = encodeFrame(pixels, pixels, 22, 2);
+  assert.equal(compressFrame(keepalive), keepalive);
+});
+test('page deltas XOR their pixels against the previous verified frame', () => {
+  const previous = Buffer.alloc(FRAME_BYTES, 0x5a);
+  const next = Buffer.from(previous);
+  next[10] = 0x07;
+  const packet = encodeFrame(next, previous, 31, 1);
+  assert.equal(packet.readUInt32LE(16), 0x40000001);
+  assert.equal(packet[24 + 8 + 10], 0x5a ^ 0x07);
+  assert.equal(packet[24 + 8 + 11], 0);
+  assert.equal(packet.readUInt32LE(12), crc32(next));
+  const wire = compressFrame(packet);
+  assert.equal(wire.readUInt32LE(16), 0xc0000001);
+  assert.deepEqual(inflateRawSync(wire.subarray(24)), packet.subarray(24));
 });

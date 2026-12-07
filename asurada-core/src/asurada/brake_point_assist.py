@@ -4,12 +4,28 @@ from .paths import RUNTIME_ROOT
 
 import json
 import os
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 from .models import SessionState
+from .radio_turns import zone_number
 from .track_model import SemanticSegment, TrackProfile, load_track_profile
+
+
+def _radio_zone_name(profile, name, start):
+    match = re.match(r"T(\d+)\b", name)
+    if match is None:
+        return name
+    if profile and zone_number(profile, name) == int(match[1]):
+        return name
+    if profile:
+        entries = (s for s in profile.semantic_segments if s.zone_type == "braking_entry")
+        for index, segment in enumerate(entries, 1):
+            if segment.start_m == start:
+                return f"Corner {index:02} Braking"
+    return "前方制动区"
 
 
 @dataclass(frozen=True)
@@ -299,7 +315,8 @@ class BrakePointAssistController:
         try:
             return BrakePointAssistTarget(
                 track=str(payload["track"]),
-                braking_zone_name=str(payload["braking_zone_name"]),
+                braking_zone_name=_radio_zone_name(load_track_profile(str(payload["track"])),
+                                                   str(payload["braking_zone_name"]), float(payload["braking_zone_start_m"])),
                 braking_zone_start_m=float(payload["braking_zone_start_m"]),
                 braking_zone_end_m=float(payload["braking_zone_end_m"]),
                 straight_length_m=float(payload["straight_length_m"]),
@@ -359,7 +376,7 @@ class BrakePointAssistController:
             targets.append(
                 BrakePointAssistTarget(
                     track=profile.track,
-                    braking_zone_name=segment.name,
+                    braking_zone_name=_radio_zone_name(profile, segment.name, segment.start_m),
                     braking_zone_start_m=float(segment.start_m),
                     braking_zone_end_m=float(segment.end_m),
                     straight_length_m=straight_length_m,
