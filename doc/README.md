@@ -1,5 +1,7 @@
 # Asurada
 
+[Windows 原生移植与验收方案](v2.1/Asurada_Windows原生移植与验收方案.md)
+
 Asurada is the project skeleton for a racing strategy brain focused on:
 
 - real-time telemetry ingest
