@@ -7473,5 +7473,2990 @@
     "category": "battle",
     "zh": "隧道出口，内线空再超。",
     "ja": "トンネル出口、インが空けば狙え。"
+  },
+  "ce26875bd9bec796d2c61ba3c20d547f4c52836a35e637029735ecde7c00c202": {
+    "category": "pit_speed",
+    "zh": "还没有收到本场的维修区限速。",
+    "ja": "このセッションのピットレーン制限速度はまだ届いていない。"
+  },
+  "1d10a877cccf205019da33bbae8685891644e5e4d4448ccdf44a366f5ae99d94": {
+    "category": "pit_speed",
+    "zh": "维修区里有人作业，赛车经过时必须限速。",
+    "ja": "ピットクルーの安全を守るため、ピットレーンでは速度が制限されている。"
+  },
+  "2216e78d77c30e931c5e143b4aae9618274ba5286cb48eac65372a3b6d43aa01": {
+    "category": "pit_speed",
+    "zh": "本场维修区限速每小时 60 公里。",
+    "ja": "このセッションのピットレーン制限速度は時速60キロだ。"
+  },
+  "1cbb5af40e8f085fea57dfa93f891f88fa48b9578a2d507b0cba8ba6cf7f1578": {
+    "category": "pit_speed",
+    "zh": "为了保护维修人员。本场维修区限速每小时 60 公里。",
+    "ja": "ピットクルーの安全を守るためだ。このセッションのピットレーン制限速度は時速60キロだ。"
+  },
+  "6ee8aea0479b5dce6fba517d3340ef4490d7489a1f812c2bde766aee58b0df1f": {
+    "category": "pit_speed",
+    "zh": "本场维修区限速每小时 80 公里。",
+    "ja": "このセッションのピットレーン制限速度は時速80キロだ。"
+  },
+  "aa9a790ef8a4c275213f4984b3d4eb50fa63edf4249b24f303eec281e04e3660": {
+    "category": "pit_speed",
+    "zh": "为了保护维修人员。本场维修区限速每小时 80 公里。",
+    "ja": "ピットクルーの安全を守るためだ。このセッションのピットレーン制限速度は時速80キロだ。"
+  },
+  "75e2b9d259171a089b9c1e943f58f0f5e25fe4bdda9102c3d10e25dce2c22bab": {
+    "category": "query_clause",
+    "zh": "赛况分析超时了。",
+    "ja": "状況分析が時間内に終わらなかった。"
+  },
+  "b0ce29a67304980ee62cfbb04a68a929df811bf6d1cf0e2268b7a392bfbb828c": {
+    "category": "query_clause",
+    "zh": "这次赛况分析未能完成。",
+    "ja": "今回は状況分析を完了できなかった。"
+  },
+  "77324e975eeef89a87ccac32f741873f7c7a1acccdfe7780b334803457999d76": {
+    "category": "query_clause",
+    "zh": "当前遥测不足以回答这个问题。",
+    "ja": "今のテレメトリーだけでは判断できない。"
+  },
+  "80e2ed6efaf82f1f213b3a32f335a04b085d354396f09e2cb9a6231d8c1027ed": {
+    "category": "query_clause",
+    "zh": "没听明白，请再说一次。",
+    "ja": "聞き取れなかった。もう一度頼む。"
+  },
+  "0cf933297e7c3885f15b0217186b4de57311affa8bc8539e1acfc234c734919a": {
+    "category": "query_clause",
+    "zh": "你问前车还是后车？",
+    "ja": "前の車か、後ろの車か？"
+  },
+  "00660c7499398bc0646fee471c5d0bc3c5dbb3544a13d0f94fca316434c18afa": {
+    "category": "query_clause",
+    "zh": "你问的是轮胎寿命吗？",
+    "ja": "タイヤ寿命のことか？"
+  },
+  "9c05652c91cb53c111a52ad451f4d1625c75ad338be3191ce6a42f1935c5bf3a": {
+    "category": "query_clause",
+    "zh": "请说轮胎还能撑几圈。",
+    "ja": "タイヤがあと何周もつかと聞いてくれ。"
+  },
+  "77216e2bd027dbbc0eacfaeb267cb7adcd00d0ce08340d6d86ad588f42ca91de": {
+    "category": "query_clause",
+    "zh": "当前没有 DRS。",
+    "ja": "今はDRSを使えない。"
+  },
+  "a6b37f6436bae549aec3c1727f34260949b9ff02c5f5892e9027ec08aec4ee52": {
+    "category": "query_clause",
+    "zh": "当前有 DRS。",
+    "ja": "今はDRSを使える。"
+  },
+  "9c7b6dd2083d99741862191eb722fae0fd460e66f1e1df938481d57cd09a1aa0": {
+    "category": "query_clause",
+    "zh": "前车还没进直接进攻窗口。",
+    "ja": "前の車はまだ直接攻撃できる距離にはいない。"
+  },
+  "c11a9771c3f1bef93ad914dae36f397e6eaf87bef61d33e19dda1b7f26219243": {
+    "category": "query_clause",
+    "zh": "后车暂时还没进直接防守窗口。",
+    "ja": "後ろはまだすぐに防御が必要な距離ではない。"
+  },
+  "880038d7f7ba28f954a43d500d4903b6aa40f5d479c60c8a0193870fc1036ce4": {
+    "category": "query_clause",
+    "zh": "四轮磨损相同。",
+    "ja": "4輪とも摩耗は同じだ。"
+  },
+  "bd4f5f67b53ef239c72c71e7c9758b67f1be7ff9234841aa7629849f59763736": {
+    "category": "query_clause",
+    "zh": "分轮磨损读数不全。",
+    "ja": "各輪の摩耗データが揃っていない。"
+  },
+  "0f4868906751605f29d28ae1864250fb557d7c17fe1ee7d991392d8f77b0deb4": {
+    "category": "query_clause",
+    "zh": "左前轮磨损最高，",
+    "ja": "左フロントの摩耗が最大だ。"
+  },
+  "e05f0807e401b56ab5e8794fca68fa5ec02a4360e300fbdc39c7e70d5be0428b": {
+    "category": "query_clause",
+    "zh": "左前轮磨得最快，",
+    "ja": "左フロントの摩耗が一番速い。"
+  },
+  "91488a247c87fee37a1735b917ef99d56e134abeb28083cf64684833b7e1a3e7": {
+    "category": "query_clause",
+    "zh": "右前轮磨损最高，",
+    "ja": "右フロントの摩耗が最大だ。"
+  },
+  "7ecb88e2b7898d9d3090b3cfb2426afd5c9940c00f3cb90ae3e3a8e4587a49fa": {
+    "category": "query_clause",
+    "zh": "右前轮磨得最快，",
+    "ja": "右フロントの摩耗が一番速い。"
+  },
+  "0bf7807c7c765fcb381f3caba3b2e13a48cec13c6d2176458c356992b366db57": {
+    "category": "query_clause",
+    "zh": "左后轮磨损最高，",
+    "ja": "左リアの摩耗が最大だ。"
+  },
+  "b281300acbee04ed1eca701238ffb4d2f969eaf10735eadb5c24ef772ef60f56": {
+    "category": "query_clause",
+    "zh": "左后轮磨得最快，",
+    "ja": "左リアの摩耗が一番速い。"
+  },
+  "45080c88daa750b721c545dd6e13cab88578d878b8906b681b98f8433b5c14d5": {
+    "category": "query_clause",
+    "zh": "右后轮磨损最高，",
+    "ja": "右リアの摩耗が最大だ。"
+  },
+  "a68644fa22ff08fb2ee5d65a281f508a4b3cedf0359cd61e8d379c862d95bd5f": {
+    "category": "query_clause",
+    "zh": "右后轮磨得最快，",
+    "ja": "右リアの摩耗が一番速い。"
+  },
+  "e3de4797a8fe79c7e2fe440532ece520688020130595692e791c02e9a331a1c8": {
+    "category": "query_clause",
+    "zh": "四轮磨得最快，",
+    "ja": "4輪の摩耗が一番速い。"
+  },
+  "0b98e1a5f987ad1906e4c580fc7cf96dd0e6675816b52ff59daf9c0de0a89586": {
+    "category": "query_percent",
+    "zh": "0.0%。",
+    "ja": "0.0パーセント。"
+  },
+  "66f6f56dbe8a107366ce845abf26393eb47438956484db3d835ccde7ef9d2304": {
+    "category": "query_percent",
+    "zh": "1.0%。",
+    "ja": "1.0パーセント。"
+  },
+  "dd13e9843176e3603373bdad7932de90bd659628a80accbe7baf7c0ac1f44a65": {
+    "category": "query_percent",
+    "zh": "2.0%。",
+    "ja": "2.0パーセント。"
+  },
+  "54a64fc1c6858f2105b0fc823e69c5234352b3edc47327b3e3b9358152d2a514": {
+    "category": "query_percent",
+    "zh": "3.0%。",
+    "ja": "3.0パーセント。"
+  },
+  "f1d4a9f87df99ca65c661573a8f2b78ef00c3164cf8681dad2d81529c7f2a1c2": {
+    "category": "query_percent",
+    "zh": "4.0%。",
+    "ja": "4.0パーセント。"
+  },
+  "2258aa0b1dc4bd703ac9a1ee0df8aed37180edee1809f2ac4983090de16f01fe": {
+    "category": "query_percent",
+    "zh": "5.0%。",
+    "ja": "5.0パーセント。"
+  },
+  "7faa68cadc96b7bc90b205ed36300653104b43dc0aed87f2c774fa3c0b81b181": {
+    "category": "query_percent",
+    "zh": "6.0%。",
+    "ja": "6.0パーセント。"
+  },
+  "8f84a733b953e9d4aa728553de85145c3f51ae87e43c9427c3562a06e1dd23b4": {
+    "category": "query_percent",
+    "zh": "7.0%。",
+    "ja": "7.0パーセント。"
+  },
+  "084124e1d1f6e8b860cc4fad307a8ed251b27d9a2b2153a3d00abc9a0906af2c": {
+    "category": "query_percent",
+    "zh": "8.0%。",
+    "ja": "8.0パーセント。"
+  },
+  "393b964562784c10d1b0afb92ef8eec3f106be36205a0daaa7db7cc98e0f2d35": {
+    "category": "query_percent",
+    "zh": "9.0%。",
+    "ja": "9.0パーセント。"
+  },
+  "0c42533070a4b27fffaf0696172645fbdcedaadd64f93ad0486c64fc6719f77d": {
+    "category": "query_percent",
+    "zh": "10.0%。",
+    "ja": "10.0パーセント。"
+  },
+  "b64b281f0a271a01a3ab01cfc0158ac28a06784cebd26a438af1f95dca105575": {
+    "category": "query_percent",
+    "zh": "11.0%。",
+    "ja": "11.0パーセント。"
+  },
+  "2efe95fbefdbe1ee570400285c327ac9feafce5fd34cc19408f910540f986dd5": {
+    "category": "query_percent",
+    "zh": "12.0%。",
+    "ja": "12.0パーセント。"
+  },
+  "cc0474d7f06fc2d8bf9e608d4ba859fabb393a8aa9dadfc14d8ad2dc50a0ce19": {
+    "category": "query_percent",
+    "zh": "13.0%。",
+    "ja": "13.0パーセント。"
+  },
+  "e6ad958f4f9573f4248059d98d535c4464c8dccd9fa464da1e2f601a989d09d9": {
+    "category": "query_percent",
+    "zh": "14.0%。",
+    "ja": "14.0パーセント。"
+  },
+  "fb73c287e9327e369ebdd53436dc623558ffbb864e158fc198d4f4de798843e3": {
+    "category": "query_percent",
+    "zh": "15.0%。",
+    "ja": "15.0パーセント。"
+  },
+  "0aedf5f412db65607daa87ef76ad18abe361d1ad72ca5eb4e2e3b3cd60d9c282": {
+    "category": "query_percent",
+    "zh": "16.0%。",
+    "ja": "16.0パーセント。"
+  },
+  "8c6947317898bc350afb062f195c37e7e652c35f107ff8643195acad0d03c1f8": {
+    "category": "query_percent",
+    "zh": "17.0%。",
+    "ja": "17.0パーセント。"
+  },
+  "df6bf9a9101a4a0106f829f65b68aa6d25b628ff59d88cd5121497318374c74a": {
+    "category": "query_percent",
+    "zh": "18.0%。",
+    "ja": "18.0パーセント。"
+  },
+  "e904db607165a09d85396c7efc5f6b03af1c6eded658f558733ce4fb8be7c973": {
+    "category": "query_percent",
+    "zh": "19.0%。",
+    "ja": "19.0パーセント。"
+  },
+  "d7ceb4d8e62988ba87643c68bd32889258192b36fed2148f407ffbf9d034f0e9": {
+    "category": "query_percent",
+    "zh": "20.0%。",
+    "ja": "20.0パーセント。"
+  },
+  "1f535c119fe76130760b2ad41f7f144a58165c68ab1da45a271a3653b2325840": {
+    "category": "query_percent",
+    "zh": "21.0%。",
+    "ja": "21.0パーセント。"
+  },
+  "488922c0b3a355842bed498947e877680d191ecdcffbd9854746552e05dcdff2": {
+    "category": "query_percent",
+    "zh": "22.0%。",
+    "ja": "22.0パーセント。"
+  },
+  "3abaa3cd35808cad9da7f629e9980535f393318b937572916700a8a7e706e586": {
+    "category": "query_percent",
+    "zh": "23.0%。",
+    "ja": "23.0パーセント。"
+  },
+  "80d02bf43a0487191bd16bb83c3cb4ebf2c1c4c1deab4163b7b434326104e5d2": {
+    "category": "query_percent",
+    "zh": "24.0%。",
+    "ja": "24.0パーセント。"
+  },
+  "03c9b2a6d2d952270f9fdf03be9f5325d75dd196a0d1f13545c71fdbc65bc585": {
+    "category": "query_percent",
+    "zh": "25.0%。",
+    "ja": "25.0パーセント。"
+  },
+  "18efd707da5bc6168320a93e67435da6571898e749f54c54c1d01fad0b461c24": {
+    "category": "query_percent",
+    "zh": "26.0%。",
+    "ja": "26.0パーセント。"
+  },
+  "2a7695bd78ba3d5fbe24665cc42be4fc61afea074b66be927264f4fb5a82fec5": {
+    "category": "query_percent",
+    "zh": "27.0%。",
+    "ja": "27.0パーセント。"
+  },
+  "6ee700151060710ef458116dc6e0cc880bc3e78f929eed5aa3acd7ed320fe186": {
+    "category": "query_percent",
+    "zh": "28.0%。",
+    "ja": "28.0パーセント。"
+  },
+  "3e6644d280891e9e145c60845ae7851ce5e31083f7793e79548c1fad2b448e3f": {
+    "category": "query_percent",
+    "zh": "29.0%。",
+    "ja": "29.0パーセント。"
+  },
+  "1446745914613e3dc70438c3d0d1c920255ec46a8d96423018046658d3dfc344": {
+    "category": "query_percent",
+    "zh": "30.0%。",
+    "ja": "30.0パーセント。"
+  },
+  "27b964e09e1bcc42b2482a44591ed8f4ab98ca87019a75e8dcce5d287e31af5a": {
+    "category": "query_percent",
+    "zh": "31.0%。",
+    "ja": "31.0パーセント。"
+  },
+  "ba55b0fefc6ab3b8115fa351af5b4e512d35d9b02a2dc2ea0844ef92c8327051": {
+    "category": "query_percent",
+    "zh": "32.0%。",
+    "ja": "32.0パーセント。"
+  },
+  "92e72a545a927437c1751f3b10511a177eb3e9a69eff7d4455dd23d31fbf2583": {
+    "category": "query_percent",
+    "zh": "33.0%。",
+    "ja": "33.0パーセント。"
+  },
+  "28054f06d6ce28ade1742dc64b351c2347a08b63d1b86804187dba7b7c2c69e8": {
+    "category": "query_percent",
+    "zh": "34.0%。",
+    "ja": "34.0パーセント。"
+  },
+  "4d7aecdf9d07c6c5b9b071743b3e1b04339000d5a3109cef8dc279648bab6886": {
+    "category": "query_percent",
+    "zh": "35.0%。",
+    "ja": "35.0パーセント。"
+  },
+  "73b9c508cf14b2811d96d18adf56cc39ebfe3d910781c746d6bb8f1266de05ad": {
+    "category": "query_percent",
+    "zh": "36.0%。",
+    "ja": "36.0パーセント。"
+  },
+  "59d7fea6d9ef25ba7ab5b00dfbae05ff772546cab4a76630e590001dead06eee": {
+    "category": "query_percent",
+    "zh": "37.0%。",
+    "ja": "37.0パーセント。"
+  },
+  "f44a3c67c39917b5a485c76a93c73db1f49f0e9a5d03075c67e953f99618978d": {
+    "category": "query_percent",
+    "zh": "38.0%。",
+    "ja": "38.0パーセント。"
+  },
+  "1055cd5118c10d3ea0dd21592ec94c07a96581d457389efaafbce2560655905c": {
+    "category": "query_percent",
+    "zh": "39.0%。",
+    "ja": "39.0パーセント。"
+  },
+  "59b71d0fc94ebc46b6d5c17d6576621aff4386113c627609af39e910d5e0d373": {
+    "category": "query_percent",
+    "zh": "40.0%。",
+    "ja": "40.0パーセント。"
+  },
+  "a5a1442bda9171a2ab2fdf51f339c1e6989010dd31b465cc5e1c8dddd5f494fa": {
+    "category": "query_percent",
+    "zh": "41.0%。",
+    "ja": "41.0パーセント。"
+  },
+  "78ad1db28cddd0485414ffe70445e4bec92abdf3af7be16aeac62f6a3ca33dc2": {
+    "category": "query_percent",
+    "zh": "42.0%。",
+    "ja": "42.0パーセント。"
+  },
+  "5d5b37057244c6709603eaeb00c2551f40e18fa0597aef75426287c007437817": {
+    "category": "query_percent",
+    "zh": "43.0%。",
+    "ja": "43.0パーセント。"
+  },
+  "bc79910505fa237b58ecea128cd2eb1a31803f8417b492c48c53c2ed2afdad4d": {
+    "category": "query_percent",
+    "zh": "44.0%。",
+    "ja": "44.0パーセント。"
+  },
+  "bdbd4f098677704b79caa26ff3598d35ae7d3b672430d459f541a26943df94ae": {
+    "category": "query_percent",
+    "zh": "45.0%。",
+    "ja": "45.0パーセント。"
+  },
+  "660d17aa0054733847810df7840151a3eecae5f93ea8ad4eb0ece43cc2d760c0": {
+    "category": "query_percent",
+    "zh": "46.0%。",
+    "ja": "46.0パーセント。"
+  },
+  "49089a2a57b55a47cad3e57183268a5a411248ec866887afae934df0f8594cc7": {
+    "category": "query_percent",
+    "zh": "47.0%。",
+    "ja": "47.0パーセント。"
+  },
+  "33937ff7391644e13ca3f10f5118a74ca45767a881d994dbaea568c7a5b0a034": {
+    "category": "query_percent",
+    "zh": "48.0%。",
+    "ja": "48.0パーセント。"
+  },
+  "f4e9a4efb843c26c3b1489400f0cd257ef8a644e7c2cd19bc47e28fca3803fbc": {
+    "category": "query_percent",
+    "zh": "49.0%。",
+    "ja": "49.0パーセント。"
+  },
+  "2f808ee6c307d0144bdf1b6f75519485ba8a13f7dce234a3b92f6dc603848e25": {
+    "category": "query_percent",
+    "zh": "50.0%。",
+    "ja": "50.0パーセント。"
+  },
+  "ec750a57717930dc3fe0b779c698a1ca0d46151ba9357f66f25c32fda1412964": {
+    "category": "query_percent",
+    "zh": "51.0%。",
+    "ja": "51.0パーセント。"
+  },
+  "5b9b5fa248c27cf07159824776a79195125ea520a8647bf8a3c799d29a46d94c": {
+    "category": "query_percent",
+    "zh": "52.0%。",
+    "ja": "52.0パーセント。"
+  },
+  "b2619176e7c620050921ab5f6a972ea0cf4978e496c9b720e7d7358abd9bd1ff": {
+    "category": "query_percent",
+    "zh": "53.0%。",
+    "ja": "53.0パーセント。"
+  },
+  "0e81f00b9b5fa0eb0a964a118fe00f05075bf60e3a5aeac544221b20c0f316f0": {
+    "category": "query_percent",
+    "zh": "54.0%。",
+    "ja": "54.0パーセント。"
+  },
+  "fcd5066a9235fe62720fba23157f3ddbc308a64f4efb24e80d385d9501314a43": {
+    "category": "query_percent",
+    "zh": "55.0%。",
+    "ja": "55.0パーセント。"
+  },
+  "22bd2d4c1f913d0f753f6c315532bbc2ffe23905c4409d71b87602b3f927605c": {
+    "category": "query_percent",
+    "zh": "56.0%。",
+    "ja": "56.0パーセント。"
+  },
+  "232b1b9a1126825cffc2fe05332851fcead0f1feeffef23a61cae3a45bfb4c07": {
+    "category": "query_percent",
+    "zh": "57.0%。",
+    "ja": "57.0パーセント。"
+  },
+  "9b8b13dc7d59eb2aa4ac837071c6b3d73c822a7902a880d86605def85c43210f": {
+    "category": "query_percent",
+    "zh": "58.0%。",
+    "ja": "58.0パーセント。"
+  },
+  "78848d87477a3eed30f58ddf2d6a876d69884b2146fea0ec0949a767ca5eac11": {
+    "category": "query_percent",
+    "zh": "59.0%。",
+    "ja": "59.0パーセント。"
+  },
+  "3dbe5ba9327022efbd476599f7eb964d01e3a7728a976cdd037fa813360a95ba": {
+    "category": "query_percent",
+    "zh": "60.0%。",
+    "ja": "60.0パーセント。"
+  },
+  "8036448d9e59c797ca8fcb26fc34c6bec3fc54351872047082b63aa33a1d52db": {
+    "category": "query_percent",
+    "zh": "61.0%。",
+    "ja": "61.0パーセント。"
+  },
+  "51211e131b08fdffdcc73223bec1166bc288694517cf66c75feeaf98ca276a37": {
+    "category": "query_percent",
+    "zh": "62.0%。",
+    "ja": "62.0パーセント。"
+  },
+  "5c309a954f5fe569bd6e65abf0e7ee70d23c4cf673a33f2eeb350f38903a6a57": {
+    "category": "query_percent",
+    "zh": "63.0%。",
+    "ja": "63.0パーセント。"
+  },
+  "54bd5bdbcb6c59b663418031cbd2fca9174f01f2e0ac260bbbe2b55713e7247c": {
+    "category": "query_percent",
+    "zh": "64.0%。",
+    "ja": "64.0パーセント。"
+  },
+  "da17adf134a2c1c359505a595756521fc5671019209d59f2b8fecee16d4a2a28": {
+    "category": "query_percent",
+    "zh": "65.0%。",
+    "ja": "65.0パーセント。"
+  },
+  "9a9a95d0cd3fcdccb1ebc896025d82fb2607e664731c337ddd6e0451a20894d6": {
+    "category": "query_percent",
+    "zh": "66.0%。",
+    "ja": "66.0パーセント。"
+  },
+  "0c18b794c7a71f8c67285afdde1c8f39d70fc2cc4ade82543de95de031c08fc2": {
+    "category": "query_percent",
+    "zh": "67.0%。",
+    "ja": "67.0パーセント。"
+  },
+  "4c2f13debb59711e15ae58410bafdc11f55310f2b89fa5ef4d8309be6f44b058": {
+    "category": "query_percent",
+    "zh": "68.0%。",
+    "ja": "68.0パーセント。"
+  },
+  "886e8aefc0ec224fd4d7923b730d7e8000850a965b9c636746f89b7b0bad77fc": {
+    "category": "query_percent",
+    "zh": "69.0%。",
+    "ja": "69.0パーセント。"
+  },
+  "adec209b0b4a1e1f464da88ae61333c659df88fcee728358250cc8c45da70074": {
+    "category": "query_percent",
+    "zh": "70.0%。",
+    "ja": "70.0パーセント。"
+  },
+  "0a51c2aec1dd7f5eba0a48e3d145ba8f0a10893362311541a05fd8f4961b04f7": {
+    "category": "query_percent",
+    "zh": "71.0%。",
+    "ja": "71.0パーセント。"
+  },
+  "4969b2768e24a547cdbf151ef5685df8889853cb506cece00e4a6d37f3110b68": {
+    "category": "query_percent",
+    "zh": "72.0%。",
+    "ja": "72.0パーセント。"
+  },
+  "a0dfba36ca37ff342763b9edee17ad02a4d0067f6f7f6b237f8768ec38dc92b6": {
+    "category": "query_percent",
+    "zh": "73.0%。",
+    "ja": "73.0パーセント。"
+  },
+  "b3e08bd3c9fa9f051cef918b6717b59fabf6f141fcda97c5a73039c271cb3e88": {
+    "category": "query_percent",
+    "zh": "74.0%。",
+    "ja": "74.0パーセント。"
+  },
+  "157a0c1d4b6ec5df2fc1f2f67863597277d132c55596dba330e7874e83804d97": {
+    "category": "query_percent",
+    "zh": "75.0%。",
+    "ja": "75.0パーセント。"
+  },
+  "6adfe9369660c2a928e2a7c964c8d3704817e80c3e81074478cd9f27cad97bf7": {
+    "category": "query_percent",
+    "zh": "76.0%。",
+    "ja": "76.0パーセント。"
+  },
+  "50bc86fe704b6dce3cab0095edb0422c18dc2f7a5b4430c200810dffc1a48167": {
+    "category": "query_percent",
+    "zh": "77.0%。",
+    "ja": "77.0パーセント。"
+  },
+  "0751af9bc1e00ddbe51d31f0df0b511a287c627452f1e184a8117d3e7be130d4": {
+    "category": "query_percent",
+    "zh": "78.0%。",
+    "ja": "78.0パーセント。"
+  },
+  "21f3aea8ec3c7b963b2cf803a133b45c1cfe0780557967a880d9b6640ba0386f": {
+    "category": "query_percent",
+    "zh": "79.0%。",
+    "ja": "79.0パーセント。"
+  },
+  "a980e026e9ec5a233130b78474d61e1aa1647312c9b825a8878588f2a3dcdabf": {
+    "category": "query_percent",
+    "zh": "80.0%。",
+    "ja": "80.0パーセント。"
+  },
+  "e2991370f25beb1b6051be1fd57987cb51228259eaa59650ea413714682d608a": {
+    "category": "query_percent",
+    "zh": "81.0%。",
+    "ja": "81.0パーセント。"
+  },
+  "ecb4d6f4a1c89a1ec20bf7a1e68eddfc21d989bc07447390c43da9a4451c60ce": {
+    "category": "query_percent",
+    "zh": "82.0%。",
+    "ja": "82.0パーセント。"
+  },
+  "5924b119e6e98f3b9949300a485bc416224f0b023655e8179ce12e434c479479": {
+    "category": "query_percent",
+    "zh": "83.0%。",
+    "ja": "83.0パーセント。"
+  },
+  "6e61b60968a88804927a162a940a45db8f2ed666c62807f9c5d5bd63e03019d4": {
+    "category": "query_percent",
+    "zh": "84.0%。",
+    "ja": "84.0パーセント。"
+  },
+  "2cd52985d9510b156e5037f97f74d0edae0c637cf6624e2d1db32f8b9ebabd1f": {
+    "category": "query_percent",
+    "zh": "85.0%。",
+    "ja": "85.0パーセント。"
+  },
+  "7d8d7486f1caf2fd0a81aab1d276215e7a61252bffb08e1ca3a8e692084447be": {
+    "category": "query_percent",
+    "zh": "86.0%。",
+    "ja": "86.0パーセント。"
+  },
+  "f958e4daa668bfbb71790cceca63d80540d1c8f0ce5dfcea665869d3287f9052": {
+    "category": "query_percent",
+    "zh": "87.0%。",
+    "ja": "87.0パーセント。"
+  },
+  "dac196d1962bb79f1b4e8dd10a36e1b06cb0d22967e08af087ca7503c36a412c": {
+    "category": "query_percent",
+    "zh": "88.0%。",
+    "ja": "88.0パーセント。"
+  },
+  "0a5e4ef6419d79ed11938552177e9141cee47af9b2abfc1a6087f731dbf04062": {
+    "category": "query_percent",
+    "zh": "89.0%。",
+    "ja": "89.0パーセント。"
+  },
+  "69d33ee86e706c11bd94fb3cf7a11b500341ded61e5f3331f9692efbd7f06bbc": {
+    "category": "query_percent",
+    "zh": "90.0%。",
+    "ja": "90.0パーセント。"
+  },
+  "2213fbce817aedf1dbb409ac992435ecc5bfa8912789651c5e84afe5838c06dc": {
+    "category": "query_percent",
+    "zh": "91.0%。",
+    "ja": "91.0パーセント。"
+  },
+  "ad2990da2da136869bd78bf78c5c13ff5e8de11d9950e3d44ba1b8c1a80b068d": {
+    "category": "query_percent",
+    "zh": "92.0%。",
+    "ja": "92.0パーセント。"
+  },
+  "ad11efc8e2bf605769ff10614553f615554353bdbe34f512184b974ced462e5e": {
+    "category": "query_percent",
+    "zh": "93.0%。",
+    "ja": "93.0パーセント。"
+  },
+  "37d71c05172464685290359e3ddc1dd0b1010eedd88cffc88c6db13f5e82bdba": {
+    "category": "query_percent",
+    "zh": "94.0%。",
+    "ja": "94.0パーセント。"
+  },
+  "4ce2d85031c76d42eb5b6da1ca42786b596e8ab0042ad5c627bb34334b3625b3": {
+    "category": "query_percent",
+    "zh": "95.0%。",
+    "ja": "95.0パーセント。"
+  },
+  "925e1aed8caa68fcbba78b7a0eb51d995b5c59f4615b19c272b971db0b615ae6": {
+    "category": "query_percent",
+    "zh": "96.0%。",
+    "ja": "96.0パーセント。"
+  },
+  "cde21f17775d09cf143a050f2589fc53d265ecadd93f863ecef0edc776b4a8bf": {
+    "category": "query_percent",
+    "zh": "97.0%。",
+    "ja": "97.0パーセント。"
+  },
+  "0a58683e78af20ceb40e830e6667e92097c1d58378b7abe8aa78b8f2de5b9a70": {
+    "category": "query_percent",
+    "zh": "98.0%。",
+    "ja": "98.0パーセント。"
+  },
+  "94590be4f572e7144c394d9152cb0755ee3e9cad16e324a36cd8617b5ca31740": {
+    "category": "query_percent",
+    "zh": "99.0%。",
+    "ja": "99.0パーセント。"
+  },
+  "acd9f1fa34d7dac26c67ac6f508631f1b89f1be4fbc154b4644911e6aaaf0655": {
+    "category": "query_percent",
+    "zh": "100.0%。",
+    "ja": "100.0パーセント。"
+  },
+  "347158fa7a538402065e935a427f6b3961aa366931a1a44a439051174208238a": {
+    "category": "ers",
+    "zh": "ERS 当前未选部署模式。",
+    "ja": "ERSのデプロイモードはオフだ。"
+  },
+  "2dcda9c86b44e1dc0cdeaf76081edc54f1d2ab8db8ac51ac00e24d53180eff8c": {
+    "category": "ers",
+    "zh": "ERS 当前未选部署模式。ERS 报告故障。",
+    "ja": "ERSのデプロイモードはオフだ。ERSに異常が報告されている。"
+  },
+  "9458368045f1e4d5da7ecea8c55d726e0152014271ed20f0150ac8e1594aa0d7": {
+    "category": "ers",
+    "zh": "ERS 当前是中等部署。",
+    "ja": "ERSはミディアムモードだ。"
+  },
+  "d2d3b2641b38f624a0a6e0127f7a982fb058b8cde1758bfcb86748021a06e9b2": {
+    "category": "ers",
+    "zh": "ERS 当前是中等部署。ERS 报告故障。",
+    "ja": "ERSはミディアムモードだ。ERSに異常が報告されている。"
+  },
+  "ac31fcb80e35f0c9fc8dbbf058a73d402749a6c571ddd911775e3ab776936f9a": {
+    "category": "ers",
+    "zh": "ERS 当前是热圈模式。",
+    "ja": "ERSはホットラップモードだ。"
+  },
+  "556b505aee46d6f6b2dd45efa017aa7d1865b86a20214ec0e77867799afcb6e2": {
+    "category": "ers",
+    "zh": "ERS 当前是热圈模式。ERS 报告故障。",
+    "ja": "ERSはホットラップモードだ。ERSに異常が報告されている。"
+  },
+  "18da18b187159cae7638a4889f1c5b989eeed5176889ca835b881cd5fb675847": {
+    "category": "ers",
+    "zh": "ERS 已选超车模式。",
+    "ja": "ERSはオーバーテイクモードだ。"
+  },
+  "6df01dd9f2972c668c6edcb087d3d1d9f38dd8f74cdbfba12fcc8e4d30d3c837": {
+    "category": "ers",
+    "zh": "ERS 已选超车模式。ERS 报告故障。",
+    "ja": "ERSはオーバーテイクモードだ。ERSに異常が報告されている。"
+  },
+  "d47161923a35ebf79b279e1ad230409933215feabcfebf768e8801cb60b9f940": {
+    "category": "ers",
+    "zh": "没有收到有效的 ERS 部署模式。",
+    "ja": "ERSのデプロイモードを確認できない。"
+  },
+  "6e51cdb7c5f77e95aa920733a52d3708a23027524bba751fea22d1cc55f1ca0b": {
+    "category": "ers",
+    "zh": "没有收到有效的 ERS 部署模式。ERS 报告故障。",
+    "ja": "ERSのデプロイモードを確認できない。ERSに異常が報告されている。"
+  },
+  "62a8919004f23db12fa1e81db398e26d3b4d0fd0902fda1d48f302acba07e8c8": {
+    "category": "ers",
+    "zh": "没有电池瞬时放电功率的读数。",
+    "ja": "バッテリーの瞬間放電電力は取得できない。"
+  },
+  "c5c6319f3fddb00a6e6497d2b411261370db6f77190be34a5362ec766de9bcd9": {
+    "category": "race_control",
+    "zh": "还无法确认那里是否有事故。",
+    "ja": "そこの事故はまだ確認できていない。"
+  },
+  "720f2adcfa31833c7aabc0c1953a4a3bdada1f9a2e4f0641db919f69fc221e71": {
+    "category": "race_control",
+    "zh": "本区黄旗，减速。事故情况还无法确认。",
+    "ja": "この区間は黄旗だ。減速したまえ。事故の状況はまだ確認できていない。"
+  },
+  "0023ed8210a39ed341b836721d4b9b3c21980b232acc8337bb7cbbb512aea9c1": {
+    "category": "race_control",
+    "zh": "赛控已发出红旗。事故情况还无法确认。",
+    "ja": "赤旗の通達を受けた。事故の状況はまだ確認できていない。"
+  },
+  "64c1c4b4bc6cf5049fcdb472a3b511c87aa99e3f77ea1556ab7c12f044cf71e6": {
+    "category": "drs",
+    "zh": "本车 DRS 已打开。",
+    "ja": "自車のDRSは開いている。"
+  },
+  "e02269f876f3a045def5a9813f8784d7b7baf8f6f2f45eb2f540da348f78838f": {
+    "category": "drs",
+    "zh": "本车 DRS 已关闭。",
+    "ja": "自車のDRSは閉じている。"
+  },
+  "97e0ad329a1f518a425050a65e8920743ffaf4387819cb57681e7eba12b2a3b5": {
+    "category": "drs",
+    "zh": "本车 DRS 翼片位置未知。",
+    "ja": "自車のDRSの開閉状態は不明だ。"
+  },
+  "176411021e98b62bc086e6382c615d395fd965ef803817264d4b3208c1fafe12": {
+    "category": "drs",
+    "zh": "前车 DRS 已打开。",
+    "ja": "前車のDRSは開いている。"
+  },
+  "98d39bff3a65419d9538ddd7e233995aee4d260c10f72699cad03dff7ec17efc": {
+    "category": "drs",
+    "zh": "前车 DRS 已关闭。",
+    "ja": "前車のDRSは閉じている。"
+  },
+  "2a225514fcf15ed1a065c8d1e330ea6110be3cb2342bcfcffb8ac92aa230ad5d": {
+    "category": "drs",
+    "zh": "前车 DRS 翼片位置未知。",
+    "ja": "前車のDRSの開閉状態は不明だ。"
+  },
+  "5890f235ca05c4bdea0e26a7d3a2f462578281ba39131eeb8f3e9275e11dcace": {
+    "category": "drs",
+    "zh": "后车 DRS 已打开。",
+    "ja": "後続車のDRSは開いている。"
+  },
+  "5f77c2120c51582af1c55dd22d63cad91991aca8a607ad198d330122f48bcab8": {
+    "category": "drs",
+    "zh": "后车 DRS 已关闭。",
+    "ja": "後続車のDRSは閉じている。"
+  },
+  "8a1b35e4ee3655dd94d2427129d9cc8b45d1de5f5d1b88ef03b36e46a27b1f50": {
+    "category": "drs",
+    "zh": "后车 DRS 翼片位置未知。",
+    "ja": "後続車のDRSの開閉状態は不明だ。"
+  },
+  "e4851f819bb60cc2049a74d4409be3f588aae11e016c65ba21fdcf30d9e95910": {
+    "category": "drs",
+    "zh": "本车获准使用 DRS。",
+    "ja": "自車はDRSの使用が許可されている。"
+  },
+  "252fad348e8f0bfc05e25f039fcb58905ebfb48fba0055764468046a2385470e": {
+    "category": "drs",
+    "zh": "本车目前未获准使用 DRS。",
+    "ja": "自車はまだDRSの使用が許可されていない。"
+  },
+  "a17105aee4dae785931d2e8b92a8ed61db568fd454d6deb541af4feed2b9ee29": {
+    "category": "drs",
+    "zh": "本车 DRS 使用许可未知。",
+    "ja": "自車のDRS使用許可は確認できない。"
+  },
+  "926377a3638f8bc62dbbe186e90289b54897b0c7ac752ea643e113c7b781bd64": {
+    "category": "drs",
+    "zh": "前车获准使用 DRS。",
+    "ja": "前車はDRSの使用が許可されている。"
+  },
+  "1a9face49dbe1b2e558e88d7a0397f981997c1b8f64a434e66fc5b1447eb7c73": {
+    "category": "drs",
+    "zh": "前车目前未获准使用 DRS。",
+    "ja": "前車はまだDRSの使用が許可されていない。"
+  },
+  "2bc02d71d0104ce21dcae58dbfbf844ad71d58b99e84d0c1645f8f2c96375637": {
+    "category": "drs",
+    "zh": "前车 DRS 使用许可未知。",
+    "ja": "前車のDRS使用許可は確認できない。"
+  },
+  "318d17918ca984f286822bd1b68f4e7ee9a96905f65f92be133812560e77fc26": {
+    "category": "drs",
+    "zh": "后车获准使用 DRS。",
+    "ja": "後続車はDRSの使用が許可されている。"
+  },
+  "f5f0dc58995f55abfb6ae40076b54c7d03c903968d15370e000ae383c3be5201": {
+    "category": "drs",
+    "zh": "后车目前未获准使用 DRS。",
+    "ja": "後続車はまだDRSの使用が許可されていない。"
+  },
+  "aa946dc641f678ff6c5344ccea69a1289a48fc832eed87047b30ee8bf05cdea2": {
+    "category": "drs",
+    "zh": "后车 DRS 使用许可未知。",
+    "ja": "後続車のDRS使用許可は確認できない。"
+  },
+  "65c52fba3922fd158d4308e50e49fc61dd663a77943a8a88970c171d4e580fb6": {
+    "category": "drs",
+    "zh": "本车 DRS 故障。",
+    "ja": "自車のDRSに故障がある。"
+  },
+  "061750b4ffa9e2c02c33174d7c5cb978f7751c7821319754dfddb3639d2c552c": {
+    "category": "drs",
+    "zh": "本车未报告 DRS 故障。",
+    "ja": "自車にDRSの故障報告はない。"
+  },
+  "2f612394de5b5e99c61614f8a1a77862bb5f7f6b83a80507225fd6521754686e": {
+    "category": "drs",
+    "zh": "本车 DRS 故障状态未知。",
+    "ja": "自車のDRS故障状態は不明だ。"
+  },
+  "fc9559253aca532024fa64bc305d121f5b254ffd14faee38c56507d05d9c4ebf": {
+    "category": "drs",
+    "zh": "前车 DRS 故障。",
+    "ja": "前車のDRSに故障がある。"
+  },
+  "4f38294519066c10d60025faa8858ff98654e1112dd9b5751a19f6827c30d32b": {
+    "category": "drs",
+    "zh": "前车未报告 DRS 故障。",
+    "ja": "前車にDRSの故障報告はない。"
+  },
+  "70fc4ac9eb900d1c440365e769c6acdd49183c17773110e9fddfed48bd498bc2": {
+    "category": "drs",
+    "zh": "前车 DRS 故障状态未知。",
+    "ja": "前車のDRS故障状態は不明だ。"
+  },
+  "b9814a472e114867e179243ab2bae43e9668a02793632d05a2e7c17f9687cc18": {
+    "category": "drs",
+    "zh": "后车 DRS 故障。",
+    "ja": "後続車のDRSに故障がある。"
+  },
+  "acec3841a132eaaca8bdeba0e5259e4cf8e5bf05498aa3d37ebe8785b4b89a19": {
+    "category": "drs",
+    "zh": "后车未报告 DRS 故障。",
+    "ja": "後続車にDRSの故障報告はない。"
+  },
+  "5851662131fe2c3b5332d32c394de4321762b7c983d447b9188777cb3839a23f": {
+    "category": "drs",
+    "zh": "后车 DRS 故障状态未知。",
+    "ja": "後続車のDRS故障状態は不明だ。"
+  },
+  "ca6aeaffb60823e2a2d377164819d7ce7f6533d27780db612dc9e1c6b3309f8b": {
+    "category": "drs",
+    "zh": "你指前车还是后车？",
+    "ja": "前車と後続車のどちらだ？"
+  },
+  "47f2937a0b108016ec35b21f1bcab86fd404b11abf4670af4367378c976e293c": {
+    "category": "drs",
+    "zh": "本车 DRS 故障，不能正常使用。",
+    "ja": "自車のDRSには故障があり、正常に使用できない。"
+  },
+  "8dd70b19aba5cd6d729236d92d9f6fa2a23ec7ed8d5087e46652d99ed32f663b": {
+    "category": "tv_dialogue",
+    "zh": "目前前后都有余量。是继续追领先车，还是守住第二？你决定。",
+    "ja": "前後に余裕がある。首位を追うか、二位を守るか。君が決めてくれ。"
+  },
+  "4f365aacdaf02480ae4abeb774f151af6ac2c4526ab05a5744dae967d25f95e4": {
+    "category": "tv_dialogue",
+    "zh": "目前前后都有余量。是继续往前追，还是守住第三？你决定。",
+    "ja": "前後に余裕がある。前を追うか、三位を守るか。君が決めてくれ。"
+  },
+  "5a77f24c126b173951c7d34b0638876f4d698063d541c79a60603c362efb588b": {
+    "category": "tv_dialogue",
+    "zh": "明白，你要争冠。前车还远，我建议先追近。是否进攻，你决定。",
+    "ja": "優勝を狙うんだな。前の車はまだ遠い。まず差を詰めよう。仕掛けるかは君が決めてくれ。"
+  },
+  "f35ab48b9d200fe58aa7d31852f79e4ee4db562cc57b5310668a9415658504bc": {
+    "category": "tv_dialogue",
+    "zh": "明白，你要争冠。我会盯着前车。什么时候进攻，由你决定。",
+    "ja": "優勝を狙うんだな。前の車は私が見る。仕掛けるタイミングは君が決めてくれ。"
+  },
+  "7e328289d0f1eee35d62b639454294b32dd44b065dfc4b008b68d6dff4fac57d": {
+    "category": "tv_dialogue",
+    "zh": "明白，先守住现在的位置。我盯后车。",
+    "ja": "了解。今の順位を守ろう。後ろの車は私が見る。"
+  },
+  "0b7424292b59dc989be37f4bd550fef2cab36cb7c5510b49faf71b9624121ed6": {
+    "category": "tv_dialogue",
+    "zh": "我是导航电脑，阿斯拉达。",
+    "ja": "私はナビゲーションコンピューター、アスラーダ。"
+  },
+  "b01d568460e871734fe6eaba68bd4545eb96f71dadf3e5d7714dd347d872acc0": {
+    "category": "tv_dialogue",
+    "zh": "我只是尽了自己的职责。",
+    "ja": "義務を果たしたまでだ。"
+  },
+  "140c68b10e3c82689c68e21640310f54533a7f587a9f677c0f5593cc4d4ae031": {
+    "category": "tv_dialogue",
+    "zh": "这也证明了我有多出色。",
+    "ja": "私の優秀さが証明されたのだ。"
+  },
+  "d47fbf488a4f326ff1f5843b906ee8b983be4369143d5583d0fe9d7a3519b7fd": {
+    "category": "tv_dialogue",
+    "zh": "我一直在等你这句话。",
+    "ja": "その言葉を待っていた。"
+  },
+  "598faf752dc58458cc8f73051d7fd0a77c32abb97c8c0ade5daab95aa93c5943": {
+    "category": "tv_dialogue",
+    "zh": "我只是从旁协助。胜利是你凭自己的技术拿到的。",
+    "ja": "私はサポートしただけだ。勝利は君自身の腕でつかんだんだ。"
+  },
+  "62e146db7fea550ac376cb39334d7514fe4da6b413280c56eeb0c8a53c3e7ea0": {
+    "category": "tv_dialogue",
+    "zh": "能遇到一位好搭档，我很高兴。",
+    "ja": "良きパートナーと出会えて、私はうれしい。"
+  },
+  "4430269d944b5fe5bb53343f06b48d29c38d0ee088ac327eb47a2a09c57473e5": {
+    "category": "tv_dialogue",
+    "zh": "话说回来，你这开法也太糟糕了。",
+    "ja": "それにしても、なんというひどい運転の仕方だ。"
+  },
+  "b769d57f081b14be3eff605c4a8d06f589c18862850c326858cca2f85a43530d": {
+    "category": "tv_dialogue",
+    "zh": "我刚刚才收到你的询问。",
+    "ja": "あなたの質問を受けたのは、たった今。"
+  },
+  "49381d7174ec99a0989f005d0e8f321911d6878105a777367220c75cdf14a5d9": {
+    "category": "tv_dialogue",
+    "zh": "我无法回答抽象的问题。",
+    "ja": "抽象的な質問には答えられない。"
+  },
+  "40650c0afc17bd2a26e6b84b1c64c20f011063a9cca899975485af8e2e3e1ca2": {
+    "category": "tv_dialogue",
+    "zh": "请把指示说具体一些。",
+    "ja": "指示を具体的に。"
+  },
+  "ebca79e73ede71b1462aa02b60db98d5f8a4f7e05fb9614e235965d973b60ab0": {
+    "category": "tv_dialogue",
+    "zh": "这是我的职责。",
+    "ja": "それが私の役割だ。"
+  },
+  "ef9d35760d2f7ddaae5329a49e09b631216852336f6e1bc4b58d1b8438ecc1ba": {
+    "category": "tv_dialogue",
+    "zh": "明白。",
+    "ja": "了解。"
+  },
+  "83df56612fedd7cde5b4db698de5a9b784d7c9313a6a8fc0bdb3db0764a0fcb5": {
+    "category": "tv_dialogue",
+    "zh": "当然。完全有这种可能。",
+    "ja": "もちろん。その可能性は十分ある。"
+  },
+  "332d23296b1a142c37977224ff1154258492f50f828ac963e08fbcce4010f505": {
+    "category": "tv_dialogue",
+    "zh": "车还能跑。马上回赛道，为了守住那份约定。",
+    "ja": "走行可能だ。すぐコースに戻る。あなたとの約束を守るために。"
+  },
+  "277822ad01ce2639ba5d9f444a8c0e51b910ced091b0357206b25bd3c5996817": {
+    "category": "tv_dialogue",
+    "zh": "隼人，集中精神听我的声音。",
+    "ja": "ハヤト、私の声に集中したまえ。"
+  },
+  "afda2681b0cc2464ac0e9aa9c6e9f88a0e966b67939c5a6dfd12606bcdf264bc": {
+    "category": "tv_dialogue",
+    "zh": "正是如此。",
+    "ja": "その通りだ。"
+  },
+  "f0774d8b118f11dcd15f46ab05f18359f488b2d0c83254230c4c15e7361f4b73": {
+    "category": "tv_dialogue",
+    "zh": "我已经警告过了。",
+    "ja": "私は警告した。"
+  },
+  "bcb6547e7b12f9b459e01d73a784fe32bd5fbb3f6c92ad0bc70bcc7e2180e2c7": {
+    "category": "tv_dialogue",
+    "zh": "我想知道原因。",
+    "ja": "理由を教えてほしい。"
+  },
+  "19a299526b7010cf89a58d3ed57a57d8f96bae579338d5f18e1ddd26cc306508": {
+    "category": "tv_dialogue",
+    "zh": "那能让你这么激动吗？",
+    "ja": "それほどに君を熱くするものなのか？"
+  },
+  "aba335d086138f790c7d438202176fdbc99ce845348f2cafc086696231af3903": {
+    "category": "tv_dialogue",
+    "zh": "可是，隼斗，你能撑住吗？",
+    "ja": "しかし、ハヤト、君に耐えられるか？"
+  },
+  "92f2ff20e209fad540bec4e7693d4b537081a6800001905c114af2569b2e9627": {
+    "category": "tv_dialogue",
+    "zh": "我们俩一起挑战极限。",
+    "ja": "二人で限界にチャレンジだ。"
+  },
+  "7ae13fce7b12dd8eb4a8dca4a7f79f6a82556e907986cca5e61adc188242124a": {
+    "category": "tv_dialogue",
+    "zh": "隼斗，你想拿冠军吗？",
+    "ja": "ハヤト、優勝したいか？"
+  },
+  "00339808d3c87868349e71e917a44694daa757aa501ac97d7fc469556945682d": {
+    "category": "tv_dialogue",
+    "zh": "起跑后有与其他赛车发生接触的风险。",
+    "ja": "スタート直後は、他のマシンとの接触の危険あり。"
+  },
+  "6aa9731d50441848edeb4653585bffa3a16141669d56c1568742146325fbbc7e": {
+    "category": "tv_dialogue",
+    "zh": "这是你目前最快的一圈。",
+    "ja": "今までのうちでは一番いいタイムだ。"
+  },
+  "f6f40456bd558e91f1f537b23462924d4712db5eb648a81c0d16c86a6403de63": {
+    "category": "tv_dialogue",
+    "zh": "刚才跑宽了。别偏离行驶线。",
+    "ja": "今のは外に膨らんだ。ラインを外さないように。"
+  },
+  "59672220d73a27fb66c11c97b4507f5f3c55a164bf5ff609b853f33c2a4c75dd": {
+    "category": "tv_dialogue",
+    "zh": "轮胎磨损还是偏高。请进维修区。",
+    "ja": "タイヤの摩耗はまだ大きい。ピットインせよ。"
+  },
+  "d882bb5db9359faa5fe83a8cbd583628840686d85d4e262427928cf17c5543f9": {
+    "category": "tv_dialogue",
+    "zh": "未发现赛车受损。",
+    "ja": "マシンにダメージは認められない。"
+  },
+  "317419cb3cc41711fdb08a8a5f35cc9d3faf0d2f37545c50665f5e670bc8bb72": {
+    "category": "tv_dialogue",
+    "zh": "轮胎没有损伤。",
+    "ja": "タイヤの損傷はなし。"
+  },
+  "5696adaf87ba7fa30a45b0de9ccb02749091bb38b74d207483c9cf024ab03a88": {
+    "category": "tv_dialogue",
+    "zh": "凭现有数据还无法判断。",
+    "ja": "現在までのデータでは解析不能。"
+  },
+  "64883e29502939a61bf72a583da4e373db79e81ea59f5d89c896cf4485e469ac": {
+    "category": "tv_dialogue",
+    "zh": "第1名。",
+    "ja": "1位だ。"
+  },
+  "0a1825603200b92f044280450db0dfc9207221455cb74f0c8ef7c18f7dd7cf7b": {
+    "category": "tv_dialogue",
+    "zh": "第2名。",
+    "ja": "2位だ。"
+  },
+  "dc442f58c361b16670256d68c73d8117ed6238c992514e2f8e0d6689f780c355": {
+    "category": "tv_dialogue",
+    "zh": "第3名。",
+    "ja": "3位だ。"
+  },
+  "49565b18c92bba4bbe8fe3b6fcddb661f3d9df2421b90ad70794f48d48699969": {
+    "category": "tv_dialogue",
+    "zh": "第4名。",
+    "ja": "4位だ。"
+  },
+  "ffc6dc67439599325c3d7ce092daad3cb36168e8852ab5717ad168a24b3e74fe": {
+    "category": "tv_dialogue",
+    "zh": "第5名。",
+    "ja": "5位だ。"
+  },
+  "83f8b4f3a12d4a0828c91e28ef1019e10c20c695325db494466c66c5a5cc9b6b": {
+    "category": "tv_dialogue",
+    "zh": "第6名。",
+    "ja": "6位だ。"
+  },
+  "c90438cdd6ac9c8f1669a06e03194f7a41e1c27f802602014fecfeea1cba8e6a": {
+    "category": "tv_dialogue",
+    "zh": "第7名。",
+    "ja": "7位だ。"
+  },
+  "3cd10d7251256e074f44dd0421d5b5bf6556f3c0dcffd2f5b4bdaa13ff53e075": {
+    "category": "tv_dialogue",
+    "zh": "第8名。",
+    "ja": "8位だ。"
+  },
+  "b4c8f09985939912c6fe39f8fcada56e0bfb06f38209513e6b9c41f4706c24c0": {
+    "category": "tv_dialogue",
+    "zh": "第9名。",
+    "ja": "9位だ。"
+  },
+  "6ea71394d5b9e296505cedd76b7ed585e0e812d863708421fcde88f26aab6532": {
+    "category": "tv_dialogue",
+    "zh": "第10名。",
+    "ja": "10位だ。"
+  },
+  "10c27ba946a71f8b8cdf4fa1f129a1e16c667a17f0d4051615f6f81deffb35da": {
+    "category": "tv_dialogue",
+    "zh": "第11名。",
+    "ja": "11位だ。"
+  },
+  "960b54dab1330bd16c56c08ca3a4a1b58e376e39145af10fa6df9b8e33d28762": {
+    "category": "tv_dialogue",
+    "zh": "第12名。",
+    "ja": "12位だ。"
+  },
+  "f5e0d0c3ee53016e97883c42a47c2e0a0fdca66cac97c3574ed9c4247933a8ac": {
+    "category": "tv_dialogue",
+    "zh": "第13名。",
+    "ja": "13位だ。"
+  },
+  "dd0bdbbaa357161880e5f6355d8e96e1c3fa1a9591baf28e677c13f3b4faaf92": {
+    "category": "tv_dialogue",
+    "zh": "第14名。",
+    "ja": "14位だ。"
+  },
+  "1d2572ae0bf7ce25ec0f13f2106fd92826431f0bf174e4d0b546d6932733893f": {
+    "category": "tv_dialogue",
+    "zh": "第15名。",
+    "ja": "15位だ。"
+  },
+  "7af5ff83d6244c6ad0f015dbb42e9ace67d96018bf7e75adf72cf941012a301c": {
+    "category": "tv_dialogue",
+    "zh": "第16名。",
+    "ja": "16位だ。"
+  },
+  "ce129768da39025ebc4ff49baad70bb6b8b130087a0d5c4fbbfd63bdbb7e6013": {
+    "category": "tv_dialogue",
+    "zh": "第十七名。",
+    "ja": "十七位だ。"
+  },
+  "bdaa4dcba730aabb04541ed743c12ac1d60bf2a4f307461a77fc65abc8450231": {
+    "category": "tv_dialogue",
+    "zh": "第18名。",
+    "ja": "18位だ。"
+  },
+  "9cccb0f73455d21c31ff3ba473a94918f7f83c2d01180d0f6b0d9a0e852c87a4": {
+    "category": "tv_dialogue",
+    "zh": "第19名。",
+    "ja": "19位だ。"
+  },
+  "cd570cfc2c6c5689ab6df6e5ca510968c4febe6f3e221e0e0a3c9f483debfe1a": {
+    "category": "tv_dialogue",
+    "zh": "第20名。",
+    "ja": "20位だ。"
+  },
+  "017fa18d05e1a41e9894b67f1af897f41b8f5fe76c8434d3ecd1046e484566f7": {
+    "category": "tv_dialogue",
+    "zh": "第21名。",
+    "ja": "21位だ。"
+  },
+  "cbb73cca11f2039131403add9af649c476953e1642f765e633c4c58cf252bfc9": {
+    "category": "tv_dialogue",
+    "zh": "第22名。",
+    "ja": "22位だ。"
+  },
+  "6e29a2c0bcb02328438e761e1cdfa92f1f53efb248d4d21148b68aa66526a44a": {
+    "category": "tv_dialogue",
+    "zh": "我无法回答抽象的问题。请给出选择的标准。",
+    "ja": "抽象的な質問には答えられない。選択基準を示してほしい。"
+  },
+  "8e233de8fcbe112cdb713404e126f5124cfbe9509cb9fd139c115089c95553d7": {
+    "category": "tv_dialogue",
+    "zh": "明白。未发现赛车受损。",
+    "ja": "了解。マシンにダメージは認められない。"
+  },
+  "00393f500a350f7d836c4eed333ba0ece4616772580bc3ffcdb57836265de342": {
+    "category": "tv_dialogue",
+    "zh": "车还能跑。",
+    "ja": "走行可能だ。"
+  },
+  "0f83e887051d355484779ff585318d96efa1e3bf731d268ed7d9ab9124272fc6": {
+    "category": "tv_dialogue",
+    "zh": "可是，你能撑住吗？",
+    "ja": "しかし、君に耐えられるか？"
+  },
+  "c37e39d0d123d65a94bca4e782eb81fa8f26148d66bb3d542bd6b6d924226717": {
+    "category": "tv_dialogue",
+    "zh": "明白。我们俩一起挑战极限。",
+    "ja": "分かった。二人で限界にチャレンジだ。"
+  },
+  "9312fe146c1a5c081d31d03ccb5b09fb26a730d5d8b86e6db11a65aed75ae9c1": {
+    "category": "tv_dialogue",
+    "zh": "你想拿冠军吗？",
+    "ja": "優勝したいか？"
+  },
+  "543983c6a8d6e1cb2182458f5d5ceae348322e43f368ab4e5f0d54fe4b4cbf11": {
+    "category": "tv_dialogue",
+    "zh": "车身已经受损。减速。",
+    "ja": "車体にダメージがある。減速せよ。"
+  },
+  "98037192fcfd17cd9aa54f970041de4827f3fa667546e775591184eb83578214": {
+    "category": "tv_dialogue",
+    "zh": "收一点油。等后轮抓住地面，再慢慢加油。",
+    "ja": "少しアクセルを戻せ。リアのグリップが戻ってから、徐々に踏み込むんだ。"
+  },
+  "5d276ad6df6435c0a1b55457575f94bf76d932f75ed0144f244c579485b4bf12": {
+    "category": "tv_dialogue",
+    "zh": "车轮空转，车子只会被甩来甩去。",
+    "ja": "ホイールスピンすれば、マシンは振り回されるだけだ。"
+  },
+  "ba7dc1fac6fa4054a33fbf429b6b7d91d9b865c542a8fd6859e763c4b3e5a2f5": {
+    "category": "tv_dialogue",
+    "zh": "即将进入第一弯。",
+    "ja": "第一コーナー接近。"
+  },
+  "4f30960834477ae763fc79294332403f7651a98086e487a5a8c53d07b8d8ef3b": {
+    "category": "tv_dialogue",
+    "zh": "接下来进入S弯。",
+    "ja": "このあとS字コーナーに入る。"
+  },
+  "ffa45125fb1e8a0af755ed59d4c5ca156fcbdc46e3f2937662a86036a2e4ed74": {
+    "category": "tv_dialogue",
+    "zh": "即将进入第二弯。",
+    "ja": "第二コーナー接近。"
+  },
+  "6c4733cd3eab4c9ca439ec48a5a30b1d40abb9fda4c523ca2b92223d86121293": {
+    "category": "tv_dialogue",
+    "zh": "按参考挡位，还要再降一挡。",
+    "ja": "基準のギアまでは、もう一段ギアダウンだ。"
+  },
+  "d0544aaf33c0c3606d7645835ef836bc553da3a490386b786d67ae5beb503f0d": {
+    "category": "tv_dialogue",
+    "zh": "听听引擎的声音。",
+    "ja": "エンジンの音を聞け。"
+  },
+  "cff89ef60c69bbf0254d334199fb300a0862d79b3be0ef765dcbefed440780df": {
+    "category": "tv_dialogue",
+    "zh": "路面状况不良。小心驾驶。",
+    "ja": "路面不良。走行注意。"
+  },
+  "673657fa15f3b83b0b1e280ad46ebef54e0a33d934285447dc3c0e5cd121d96c": {
+    "category": "tv_dialogue",
+    "zh": "别慌。把引擎转速拉起来，再升挡。",
+    "ja": "慌てるな。エンジンを回してからシフトアップだ。"
+  },
+  "f903ee235f44d9ea5ff1532572d585e6a9af13f6cf748b8714c18a3008c32ffa": {
+    "category": "tv_dialogue",
+    "zh": "为了避免出弯时车轮空转，挡位用高一挡。",
+    "ja": "脱出時のホイールスピンを防ぐため、ギアは一速高めに。"
+  },
+  "4669906b3cd4428ff22b237d0d26209966ceb18ac8909ececd9cce97aae433cc": {
+    "category": "tv_dialogue",
+    "zh": "方向盘用小幅度微调。",
+    "ja": "ステアリングは小刻みに振る感じで。"
+  },
+  "bd64ead735ca9f68969ebbbc36895aa303523b65f1199ebea44acf5388f26023": {
+    "category": "tv_dialogue",
+    "zh": "放松肩膀。你的转向动作不够顺。",
+    "ja": "肩の力を抜け。ハンドリングがぎくしゃくしている。"
+  },
+  "07aa7abb44bae08b653e6e1f28cbe207b8de0d09a1cdc93b3f175950e093a074": {
+    "category": "tv_dialogue",
+    "zh": "比赛还长。照我的指示开。",
+    "ja": "レースはまだ長い。私の指示に従うことだ。"
+  },
+  "408f6d885fad384f2ee024ab002bf11d01245f492ca20eb95aec0928d634eda8": {
+    "category": "tv_dialogue",
+    "zh": "尾流跟车，就是紧贴高速行驶的前车车尾，利用它身后的低阻区域减少空气阻力的技术。",
+    "ja": "スリップストリームとは、高速で走るマシンの後方に張り付いて、空気抵抗を軽減して走るテクニック。"
+  },
+  "cea902d3fc2f58b49f79b7be22534d9335cd2e57480500a0fffcc0e0e0688acb": {
+    "category": "tv_dialogue",
+    "zh": "制动系统过热，就要减速。",
+    "ja": "ブレーキシステムが過熱したら、速度を落とせ。"
+  },
+  "4e1caff4350c2affd0cb03ad152e93939f6a6f6803f300b56d6bb21861c60d1c": {
+    "category": "tv_dialogue",
+    "zh": "再硬跑下去，刹车会出问题。减速。",
+    "ja": "そのまま走り続ければ、ブレーキトラブルにつながる。速度を落とせ。"
+  },
+  "ef95ccd79c76f320dae3bded475ab5bbbd7f0683e598f3c17a1db6e877bb735b": {
+    "category": "tv_dialogue",
+    "zh": "前方有发夹弯。减速。",
+    "ja": "前方にヘアピンカーブあり。速度を落とせ。"
+  },
+  "57d529d5e8c51f1dce6ce66ffc22530785604c2f732a47a05a020c9c05588ab0": {
+    "category": "tv_dialogue",
+    "zh": "比赛还没结束。别松懈。",
+    "ja": "レースはまだ終わっていない。気を緩めるな。"
+  },
+  "c70425689b910fae99e60d450236c802856c8541a494856bb1d5478ed925adcc": {
+    "category": "tv_dialogue",
+    "zh": "注意前车。看不清，就把车距拉开。",
+    "ja": "前のマシンに注意。見えないなら、車間を空けたまえ。"
+  },
+  "be9b2428393d2399703e685625bd3c5ee43b0870a978d35076dcce8b9b8f0da5": {
+    "category": "tv_dialogue",
+    "zh": "前车后方会产生乱流。跟着它过弯，抓地力会下降。",
+    "ja": "前走車の後方には乱気流が生じる。その中でコーナーに入るとグリップが落ちる。"
+  },
+  "93cd79bdfa2e066cef96ff09259c309c99fecc2c48100856ae9d89acc1e01b6c": {
+    "category": "tv_dialogue",
+    "zh": "先降低引擎转速，有超转的危险。",
+    "ja": "まずエンジン回転を落とせ。オーバーレブの危険。"
+  },
+  "94ef94d565bcc01c8186badaa58492523a1ca2f70c1c83ff88d9478adeca0e96": {
+    "category": "tv_dialogue",
+    "zh": "保持车距，别贴住前车。",
+    "ja": "前のマシンとの車間を保て。近づきすぎるな。"
+  },
+  "c067dfdaaa09224f4c31fff7ab5c45d6c6cdeb8a6e6b71818a975804d05b1d95": {
+    "category": "tv_dialogue",
+    "zh": "引擎已经受损。放慢速度。",
+    "ja": "エンジンにダメージがある。ペースを落とせ。"
+  },
+  "bf50037639e883f8a1bc318cc79639949cfa9c5e2cc6f6ede8809c12aac596d0": {
+    "category": "tv_dialogue",
+    "zh": "只能放慢速度。",
+    "ja": "ペースダウンするしかない。"
+  },
+  "94755ccdf8fee6b3654f89c0d557f75094a95b684b1dbb39cb674104bf32b66d": {
+    "category": "tv_dialogue",
+    "zh": "再这样下去，车身会受损。",
+    "ja": "このままでは車体にダメージを受ける。"
+  },
+  "a487b354dda912fa327955afbc2f59426cc423282f07c9318395a09679d39b37": {
+    "category": "tv_dialogue",
+    "zh": "轮胎已经严重受损。请进维修区。",
+    "ja": "タイヤに大きなダメージがある。ピットインせよ。"
+  },
+  "2bc4b866e9e746768c79d9b2c6ee53a57ddf313feda2e3e2e8c193a47da9be3d": {
+    "category": "tv_dialogue",
+    "zh": "轮胎要同时转弯和加速。方向回正一些，才有余力把动力传到地面。",
+    "ja": "タイヤは旋回と加速を同時に受け持つ。ステアリングを戻すほど、駆動力を路面に伝える余裕ができる。"
+  },
+  "a9f28d50582a2b1fcafee0cdfc76f78d0201de16f36e835f5fe992ac6ef211d1": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约100米。",
+    "ja": "この直線は、あとおよそ100メートルだ。"
+  },
+  "501a0d044b02894aa718525b1928f315a6ae112800a185ad768cc39f628d6f8f": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约200米。",
+    "ja": "この直線は、あとおよそ200メートルだ。"
+  },
+  "37b8873bdacf669e36674a505ddfa4514ded10982e712ab3ec24b4d1ae493965": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约300米。",
+    "ja": "この直線は、あとおよそ300メートルだ。"
+  },
+  "98d08162b9897eda1d0b36cdaa6a1237af2e154800a365130c547d0a4e7a4274": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约400米。",
+    "ja": "この直線は、あとおよそ400メートルだ。"
+  },
+  "5144f0ae8fa11c612843788fdf5e67fb7f1bdfce0c6611bc4c814b6bbb452bdb": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约500米。",
+    "ja": "この直線は、あとおよそ500メートルだ。"
+  },
+  "f56ab1878bec989518be4490fcfeefbe11746d6810d523352b7b77640496149a": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约600米。",
+    "ja": "この直線は、あとおよそ600メートルだ。"
+  },
+  "ccaf71e1cbaab4127a242ab1bc102b3935e6cb87bb0d383e518c9bcbf3b81274": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约700米。",
+    "ja": "この直線は、あとおよそ700メートルだ。"
+  },
+  "189695a830e462c935ae6926167d103a24f71f97e8581b9cd3a4bdd77dd2130c": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约800米。",
+    "ja": "この直線は、あとおよそ800メートルだ。"
+  },
+  "3772f6fc716958d4f6612f9622de2346d28ffda7c8104f662be30fc423102495": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约900米。",
+    "ja": "この直線は、あとおよそ900メートルだ。"
+  },
+  "8939e85e558ccf87e3c56add78fe76ea019faa0941a7c0f59016919584b3c645": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约1000米。",
+    "ja": "この直線は、あとおよそ1000メートルだ。"
+  },
+  "31278931857fafe27e378c74b214493b1e7dbeb48790017a2a1c4319666a88cb": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约1100米。",
+    "ja": "この直線は、あとおよそ1100メートルだ。"
+  },
+  "a8dbb39422b4473f1a84bd27247eea029d4e609a6032c361c78482a3de996651": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约1200米。",
+    "ja": "この直線は、あとおよそ1200メートルだ。"
+  },
+  "ac53c5bf83e54423ace44d7f1c34e5bb71878f765707358ce8bce11e8baed9b3": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约1300米。",
+    "ja": "この直線は、あとおよそ1300メートルだ。"
+  },
+  "d5fcf17f0e40fc0e98776820d268cf0c39afec22a256b8783bda81ef452d051c": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约1400米。",
+    "ja": "この直線は、あとおよそ1400メートルだ。"
+  },
+  "270381d42d91d67c8cb1fcee5cf335629af67eac309e5625b388d88d47d52a92": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约1500米。",
+    "ja": "この直線は、あとおよそ1500メートルだ。"
+  },
+  "05d95756c0f71da7a478551cf7677892ea5732b4f94045124c7a16640683e255": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约1600米。",
+    "ja": "この直線は、あとおよそ1600メートルだ。"
+  },
+  "9e4013242448373917041992c5ef614c2f9ab4939861131eee6a2f47a9eef8cd": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约1700米。",
+    "ja": "この直線は、あとおよそ1700メートルだ。"
+  },
+  "7edf69b5079f743e7a1e1efe1a403695aef9f8aa619b2ae186685f143d6d4d35": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约1800米。",
+    "ja": "この直線は、あとおよそ1800メートルだ。"
+  },
+  "3ea70c4ddc0616d3077e3f0b347df10b5c2f091d9c94bbdf3c9b1b99c5cd813d": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约1900米。",
+    "ja": "この直線は、あとおよそ1900メートルだ。"
+  },
+  "8838c9ad6e85cc1ee6e9abf0ffb02aa37a8d46544b5f50d0b90305110e08398e": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约2000米。",
+    "ja": "この直線は、あとおよそ2000メートルだ。"
+  },
+  "b876aba1337182da7be8ddba08bf70a7f545e218c7cb7abd92497e1d3f235d60": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约2100米。",
+    "ja": "この直線は、あとおよそ2100メートルだ。"
+  },
+  "7df2e93b2bb05964c0f199386fca5d5f073fd5b6a2f33895782c602b88f87360": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约2200米。",
+    "ja": "この直線は、あとおよそ2200メートルだ。"
+  },
+  "7ae4cb1f8350dabdef5fc62e9c3cd7481a946cbc8c1415cb74022a2b806da6be": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约2300米。",
+    "ja": "この直線は、あとおよそ2300メートルだ。"
+  },
+  "a50bc4fe68d8fcb06692baba633b4bffb1e5bd0f5e2b1cffa55c65eb62b6ca55": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约2400米。",
+    "ja": "この直線は、あとおよそ2400メートルだ。"
+  },
+  "91206a493327ce4276dc849ede9c10d66c078eb5ef981679a9a12cbf6f7e00ed": {
+    "category": "tv_dialogue",
+    "zh": "这段直道还剩大约2500米。",
+    "ja": "この直線は、あとおよそ2500メートルだ。"
+  },
+  "dd5b53b28d031836cab1d16955f46accdc46fee2f57effb2d602ab611b003f78": {
+    "category": "tv_dialogue",
+    "zh": "只靠目测，会看错距离。找一个固定的刹车标记。",
+    "ja": "目測だけでは距離を見誤る。ブレーキングの目印を決めたまえ。"
+  },
+  "de0726edf4ab1a8ef636670ec92232b8d96d1150aba38f7b6911e6871f527402": {
+    "category": "tv_dialogue",
+    "zh": "如果内线还有空间，保持内线，就有可能超车。",
+    "ja": "インが空いていれば、インコースをキープすれば追い抜くことが可能だ。"
+  },
+  "ad41994171f96e012fa6dc53321ae9857b19f357db4b043147fce5ddfabf4fdd": {
+    "category": "tv_dialogue",
+    "zh": "黄旗，禁止超车。减速。",
+    "ja": "イエローフラッグ。追い越しは禁止だ。減速せよ。"
+  },
+  "beb12242c7c2afdb853e373f95917928fadb39b0bb1223765c52a44f240c0659": {
+    "category": "tv_dialogue",
+    "zh": "已经到参考刹车区了。",
+    "ja": "基準のブレーキング区間に入った。"
+  },
+  "5a27e662f585e65a0358c80edc4ed0c64fba780ddb98ad202e42179291e166f4": {
+    "category": "tv_dialogue",
+    "zh": "注意过弯时的转向。让方向盘平顺地转过去。",
+    "ja": "コーナーでのハンドリングに注意。ステアリングは滑らかに。"
+  },
+  "9a529bcaf959882f8f4393b231daf160deb88b6c5463a6bba9b8c52b41c030a8": {
+    "category": "tv_dialogue",
+    "zh": "气温和路面温度上升，要留意轮胎起泡。",
+    "ja": "気温と路面温度が上がれば、タイヤのブリスターに注意。"
+  },
+  "7339d4921e4283765de1684742abb2c7cb3a8b2fdbf11ac253a71df271f04311": {
+    "category": "tv_dialogue",
+    "zh": "引擎已经损坏。",
+    "ja": "エンジンは故障している。"
+  },
+  "d374958043425928d0c457dcf2d3068c1a8fa8522426d4da0bfec1328ce5e72d": {
+    "category": "tv_dialogue",
+    "zh": "要守内线，就提前选线。已经并排，就给对手留出空间。",
+    "ja": "インを守るなら早めにラインを決めろ。並ばれたら相手のスペースを残せ。"
+  },
+  "5d412d7c76857490ec79372d4379844a27669d000928f3934b491faba7d7e219": {
+    "category": "tv_dialogue",
+    "zh": "可以。打开提示，按我的语音指示继续驾驶。",
+    "ja": "可能だ。案内をオンにして、音声による私の指示に従いたまえ。"
+  },
+  "7abee89ee4fd62c46ba2edbc45494d4dba5c106a7446409ff1684b55c8896dae": {
+    "category": "tv_dialogue",
+    "zh": "前方右弯。参考走线的半径约四十米。",
+    "ja": "前方は右コーナー。参考ラインの半径はおよそ四十メートル。"
+  },
+  "1556c63abd8cbc630f544e701a8324977d4a4a0bfd35ba653a0f8a7fba4de552": {
+    "category": "tv_dialogue",
+    "zh": "前方右弯。参考走线在弯心前后大约转过九十度。",
+    "ja": "前方は右コーナー。参考ラインはクリッピングポイントの前後でおよそ九十度向きを変える。"
+  },
+  "d1e85d4db5fad58ec658ec63699139ef1cc61fc77dc1e24c5371cf23a78c71ce": {
+    "category": "tv_dialogue",
+    "zh": "前方左弯，弯心附近略微上坡。",
+    "ja": "前方は左コーナー。クリッピングポイント付近は緩い上りだ。"
+  },
+  "9ad16dcb601b2f9a7f7e55ca838acddfaea2379fdde56082a69cfbca3e90ab14": {
+    "category": "tv_dialogue",
+    "zh": "前方右弯。参考走线的半径约四十二米。",
+    "ja": "前方は右コーナー。参考ラインの半径はおよそ四十二メートル。"
+  },
+  "600904ec6c4536ac378b500f772e164aac31cbdd25afc7cb42e6cdd55a550a21": {
+    "category": "tv_dialogue",
+    "zh": "前方急左弯。参考走线的半径接近三十米。",
+    "ja": "前方はきつい左コーナー。参考ラインの半径は三十メートル近い。"
+  },
+  "c4e8f79b3034262ea921a56dcedd1ec7334bf91f366ca9f8b222796d6600b19f": {
+    "category": "tv_dialogue",
+    "zh": "前面是一个较缓的左弯。",
+    "ja": "前方は緩い左コーナーだ。"
+  },
+  "4991cc2461742491dfcd0a13ee30858ac30a8b0e32a8e0dcf70168718695d5d5": {
+    "category": "tv_dialogue",
+    "zh": "前方左弯。参考走线的半径约六十五米。",
+    "ja": "前方は左コーナー。参考ラインの半径はおよそ六十五メートル。"
+  },
+  "2618455e6eda130c03ed7a60719947107ba3b3d0eaa694fda09d9505ce602030": {
+    "category": "tv_dialogue",
+    "zh": "前方左弯。参考走线的半径约三十五米。",
+    "ja": "前方は左コーナー。参考ラインの半径はおよそ三十五メートル。"
+  },
+  "5f1a9112b55ac4d56d406aa79c8ea761a7b8b3b6b61fbd85f01c02e3a963303e": {
+    "category": "tv_dialogue",
+    "zh": "接下来是左弯。按参考挡位，还要再降一挡。",
+    "ja": "続いて左コーナー。基準のギアまでは、もう一段ギアダウンだ。"
+  },
+  "1449e9e26c2bb615b3dbe65e7b376a3f78445ce1cd20f05bd19f6d727d3bddab": {
+    "category": "tv_dialogue",
+    "zh": "出了发夹弯就是后直道。",
+    "ja": "ヘアピンカーブを抜けると、バックストレッチだ。"
+  },
+  "e6185de511586a68fc26736fdac8777f293d8697a5c7547895d03515eacc0d0c": {
+    "category": "tv_dialogue",
+    "zh": "后一个是右弯。参考走线的半径约四十五米。",
+    "ja": "二つ目は右コーナー。参考ラインの半径はおよそ四十五メートル。"
+  },
+  "6c69df158f9de570b7daf3bba6fdf3d8cc99d6c6e4805b037bf417ac32d9bb5b": {
+    "category": "tv_dialogue",
+    "zh": "维修区超速，请减速。",
+    "ja": "ピットレーンで速度超過。速度を落としたまえ。"
+  },
+  "50a9d40cf9e2ef08b0ee5361f98366e89c3c48f78be2d6af9156815d5ba5b91c": {
+    "category": "tv_dialogue",
+    "zh": "左后轮已经起泡。",
+    "ja": "左リアタイヤにブリスター発生。"
+  },
+  "b7c18f2103e18d2869043dd399194be678c382b24175d1cd8d154f1188fbfba0": {
+    "category": "tv_dialogue",
+    "zh": "右后轮已经起泡。",
+    "ja": "右リアタイヤにブリスター発生。"
+  },
+  "89141570f8565e64047739964d5a368e7b641182520dcdc67031cdb335ad63e8": {
+    "category": "tv_dialogue",
+    "zh": "左前轮已经起泡。",
+    "ja": "左フロントタイヤにブリスター発生。"
+  },
+  "ad0a54db10cc8ab3d0b0c4ebb06c5bf50837dbbbed1eefafb29b057833d9830e": {
+    "category": "tv_dialogue",
+    "zh": "右前轮已经起泡。",
+    "ja": "右フロントタイヤにブリスター発生。"
+  },
+  "50517964b81880312ea5fc9be07a34046cc491ac79efc106302c3a81d389b1a6": {
+    "category": "tv_dialogue",
+    "zh": "前方接近直角的右弯。",
+    "ja": "前方は直角に近い右コーナー。"
+  },
+  "09f34251eeab25c8f0331f63a45082a25c8cd8395aeb5f6d872e66787410cd67": {
+    "category": "tv_dialogue",
+    "zh": "前方左弯。",
+    "ja": "前方は左コーナー。"
+  },
+  "4614511c1997f40ad721b3cb98d19f625847e2e25084c9bd197edb4750f08d38": {
+    "category": "tv_dialogue",
+    "zh": "前方急左弯。",
+    "ja": "前方はきつい左コーナー。"
+  },
+  "ba565984fa810be85bf46a01b3dbe7edff82f6f798110f3e8930ab3dfba63686": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之八十五。请进维修区。",
+    "ja": "タイヤに損傷。左リア、85パーセント。ピットインせよ。"
+  },
+  "3581a2c2e8a420febe5581cebb69a8d3a4b02dd74968ab561b0614769e56e1f0": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之八十六。请进维修区。",
+    "ja": "タイヤに損傷。左リア、86パーセント。ピットインせよ。"
+  },
+  "f9b0c365735012ecf0242993b0871fff8c04d75c5f11968e298c38fa26b5a597": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之八十七。请进维修区。",
+    "ja": "タイヤに損傷。左リア、87パーセント。ピットインせよ。"
+  },
+  "ab29a6c2c158a6bb25da9a7b60dd337758689cf7e6e9efa3af6c770192530e94": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之八十八。请进维修区。",
+    "ja": "タイヤに損傷。左リア、88パーセント。ピットインせよ。"
+  },
+  "45e3d684924d2a4acfbb87f31e77f703963d1962c5c5a13329f72e7ff74265cd": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之八十九。请进维修区。",
+    "ja": "タイヤに損傷。左リア、89パーセント。ピットインせよ。"
+  },
+  "18b7b2a84ccdfa66686a6d4641b26deed367d5e4838df88b445875d71f65cb78": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之九十。请进维修区。",
+    "ja": "タイヤに損傷。左リア、90パーセント。ピットインせよ。"
+  },
+  "a1052a4991ad3c6c58f6b3d02aa08f7fe04f1c4e19a1889132ede0ab9234fae2": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之九十一。请进维修区。",
+    "ja": "タイヤに損傷。左リア、91パーセント。ピットインせよ。"
+  },
+  "6cd1d54b03943fa2292bcad4e06a77282e33f68de67eb85818c6b937d37c646c": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之九十二。请进维修区。",
+    "ja": "タイヤに損傷。左リア、92パーセント。ピットインせよ。"
+  },
+  "4491eb45c07938ce00b1c923ba32bb79e9f372894f634b84c9ed40a5f88cf43a": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之九十三。请进维修区。",
+    "ja": "タイヤに損傷。左リア、93パーセント。ピットインせよ。"
+  },
+  "c3af46dbf975b33ab28d4ced5a7af06c705d71378c2c09a31a8167164584c923": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之九十四。请进维修区。",
+    "ja": "タイヤに損傷。左リア、94パーセント。ピットインせよ。"
+  },
+  "8c075243b986327e0215a38388c204e083aa6eb25a80148bc934049d2eff6517": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之九十五。请进维修区。",
+    "ja": "タイヤに損傷。左リア、95パーセント。ピットインせよ。"
+  },
+  "e325d135c82e2e53c338c6c7e03e4922e512a5c010069d74fffcb813ba36be4b": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之九十六。请进维修区。",
+    "ja": "タイヤに損傷。左リア、96パーセント。ピットインせよ。"
+  },
+  "c2ff0e5c7613584f514351e8c2797d3af9f3a0d59d2ea48d589f22839c0adae0": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之九十七。请进维修区。",
+    "ja": "タイヤに損傷。左リア、97パーセント。ピットインせよ。"
+  },
+  "16d6182e3b4c6ce0c4ec3501d5dcaa38a00600007075839c2c6f3c01bbc60cad": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之九十八。请进维修区。",
+    "ja": "タイヤに損傷。左リア、98パーセント。ピットインせよ。"
+  },
+  "2b076860ba657f28eb2e1c4c982d1c5390b17d2d9ca59fd6280dbeab4c778c77": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之九十九。请进维修区。",
+    "ja": "タイヤに損傷。左リア、99パーセント。ピットインせよ。"
+  },
+  "cc40135a55d6a37d93f3e0d49fc8a4f3daaba6e299a5d8c51638ee37fd6f6444": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左后轮，百分之一百。请进维修区。",
+    "ja": "タイヤに損傷。左リア、100パーセント。ピットインせよ。"
+  },
+  "cd231a7340e3ee950d8ab334a7c35c15fec0284b87a6a42a856ad2fc2b6cf5a4": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之八十五。请进维修区。",
+    "ja": "タイヤに損傷。右リア、85パーセント。ピットインせよ。"
+  },
+  "8b402adb8f8697395273b27b866b65c33ad1ad5fa2f06bc97e66633e7bd56b1a": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之八十六。请进维修区。",
+    "ja": "タイヤに損傷。右リア、86パーセント。ピットインせよ。"
+  },
+  "2343ea02fccf5cb4af7f5be31fd2a9a46a9aae4c1c40e7efe162d15d76c2c90c": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之八十七。请进维修区。",
+    "ja": "タイヤに損傷。右リア、87パーセント。ピットインせよ。"
+  },
+  "5fd0a259f612d439497cfa19f846eac99a27f603227b2e6a6111d3c3b47a541e": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之八十八。请进维修区。",
+    "ja": "タイヤに損傷。右リア、88パーセント。ピットインせよ。"
+  },
+  "de5e08df4d92eafe115910454963c07edc1aafb96bd3a136dea9e78d4f64d988": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之八十九。请进维修区。",
+    "ja": "タイヤに損傷。右リア、89パーセント。ピットインせよ。"
+  },
+  "831bdf3e379120026b6da3b61758c3908417cfecf1ae77ecd1433019429f37b3": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之九十。请进维修区。",
+    "ja": "タイヤに損傷。右リア、90パーセント。ピットインせよ。"
+  },
+  "aebcfc8fe7c6281f700f9a780e41a60e030d0ba22c44a58879a6ccf17be19123": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之九十一。请进维修区。",
+    "ja": "タイヤに損傷。右リア、91パーセント。ピットインせよ。"
+  },
+  "a9f1286e05ee03227c63e6d30706c5dae833874b6bd9a68529ea3b2742e997d0": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之九十二。请进维修区。",
+    "ja": "タイヤに損傷。右リア、92パーセント。ピットインせよ。"
+  },
+  "eef95cb87cd81781f4b851eda43832cc89a052639e7cc12b756e337cfaa84c92": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之九十三。请进维修区。",
+    "ja": "タイヤに損傷。右リア、93パーセント。ピットインせよ。"
+  },
+  "6c37913c03cf2fca4b6091660f33b1cd32b53c30359c31b3755df0b079413d59": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之九十四。请进维修区。",
+    "ja": "タイヤに損傷。右リア、94パーセント。ピットインせよ。"
+  },
+  "62d71d0f40b81f7c70bcf15ebc3ed30b8775a1ce1be16db5c95ff036a8c060f6": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之九十五。请进维修区。",
+    "ja": "タイヤに損傷。右リア、95パーセント。ピットインせよ。"
+  },
+  "b72d11a12a0120f95889149492f5800b8f8d1a6f6fa4dc2a060291de4d89afd3": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之九十六。请进维修区。",
+    "ja": "タイヤに損傷。右リア、96パーセント。ピットインせよ。"
+  },
+  "c0cfa92397385697bc7d64ea4f6a14eafe4b5838d258b9f786528d715a5ef86c": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之九十七。请进维修区。",
+    "ja": "タイヤに損傷。右リア、97パーセント。ピットインせよ。"
+  },
+  "32b38320458e9aaeb821bd32b8c484daff75f1b8b467b938904970ff68963e8f": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之九十八。请进维修区。",
+    "ja": "タイヤに損傷。右リア、98パーセント。ピットインせよ。"
+  },
+  "36f4bbeed1f7445b52dbb0279295d0b8578778f66eb2316571c473d088a57bb0": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之九十九。请进维修区。",
+    "ja": "タイヤに損傷。右リア、99パーセント。ピットインせよ。"
+  },
+  "4c8d131b84a0c8e56a9a486d4be86464222a5841478b4d9e814a6660f18e6fd4": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右后轮，百分之一百。请进维修区。",
+    "ja": "タイヤに損傷。右リア、100パーセント。ピットインせよ。"
+  },
+  "83218889c83e2c15d7e5b048369bdfcacd54da275cd0e9b2ac935bdffafa5899": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之八十五。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、85パーセント。ピットインせよ。"
+  },
+  "0f4196e921cdcc3ffa50835e2e93fa84ca7350b79d6de0e7c72b3149f1bb0b45": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之八十六。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、86パーセント。ピットインせよ。"
+  },
+  "c0a56a9a6e6d0d46140487c6fd3f5054f16902dd3711be88890bc903ea9a9113": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之八十七。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、87パーセント。ピットインせよ。"
+  },
+  "001b956063d0a304e6232d6131a0e948a3d82b402c786d35e9b49adce391d49f": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之八十八。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、88パーセント。ピットインせよ。"
+  },
+  "53c39c57ad4616b6b3d445b387fddde1a161fe3d0afdc37a48c6a598e24a554b": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之八十九。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、89パーセント。ピットインせよ。"
+  },
+  "cbf0088c69fa191a702c182329dff1295b0da5a5aa1f682d4733986743d23fbb": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之九十。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、90パーセント。ピットインせよ。"
+  },
+  "cccfadfd7b6c6937deae50002dcdc2747c7cf8e4bc8ab94189d4f98cc8f5c611": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之九十一。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、91パーセント。ピットインせよ。"
+  },
+  "eafefd975d4b54b305ab0e2580a96f1f7c913b555b00b3f49ef7dcef14b5625b": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之九十二。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、92パーセント。ピットインせよ。"
+  },
+  "1f1e546c82b58eb71cd2c8cf184c8443e819a1eec0706fc0f3fe5afb44f9f233": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之九十三。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、93パーセント。ピットインせよ。"
+  },
+  "4946d36f2653bbc6a70376b221db54704504b3c7be8534bff2cad41d49671efe": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之九十四。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、94パーセント。ピットインせよ。"
+  },
+  "4717e30a2fa14f9e452705846779cc512178b5d63a92d62e3e544ea7677025aa": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之九十五。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、95パーセント。ピットインせよ。"
+  },
+  "2f8a23e5339c389b5119f898545d6b04ff857bf1f4933fc08ffe94aedaada4c8": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之九十六。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、96パーセント。ピットインせよ。"
+  },
+  "f6443f84215a820bf497a97e83694330ca32a2dfc692af25716a2d8669790786": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之九十七。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、97パーセント。ピットインせよ。"
+  },
+  "5746fe62d0994adc2f35eddff1cb627ca937db2019a74557c930f2500225090c": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之九十八。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、98パーセント。ピットインせよ。"
+  },
+  "ce43b486940669026d01c90ea3a1278bca055b58ee7418d623369e2da6ddeec3": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之九十九。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、99パーセント。ピットインせよ。"
+  },
+  "1fecbd1ca3b98c554df9cf2151e641f085bb5c77b4c0ea4f0c7e61c1172c8f0e": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。左前轮，百分之一百。请进维修区。",
+    "ja": "タイヤに損傷。左フロント、100パーセント。ピットインせよ。"
+  },
+  "19b18889aecea3faf8811837e4299d31cf34749f107e9595a5b319bfde5f9488": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之八十五。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、85パーセント。ピットインせよ。"
+  },
+  "58e80e0e412d7ae620f307d96c1dc1faf58b7c48f946febc252a6c77f0b446ac": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之八十六。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、86パーセント。ピットインせよ。"
+  },
+  "4a845e41c1820a0734f47f7095912a33fce034b1be498fbab65ddbde48347729": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之八十七。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、87パーセント。ピットインせよ。"
+  },
+  "4dc43511ec9fabd6023644715375053629818d65cdca278c94420332e79f2df1": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之八十八。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、88パーセント。ピットインせよ。"
+  },
+  "b56b558e9def38a1cf4de48bdf75c8bf446f6f144fff3fcfaf0654793b08572d": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之八十九。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、89パーセント。ピットインせよ。"
+  },
+  "03eeeef25ab3bee8208667f72352a1ba04591351e0363695631ca4dabb55eb8e": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之九十。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、90パーセント。ピットインせよ。"
+  },
+  "299f9c1914e865b722d5dffe7fc8649c445025853eab935a0a7cc1fd7aac8c99": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之九十一。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、91パーセント。ピットインせよ。"
+  },
+  "04d9b89039426a889be236b188047508362a8100fcf78d319bc127da584ee28f": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之九十二。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、92パーセント。ピットインせよ。"
+  },
+  "6a0e5ddc327d0a1794d59a0d12a03dc3a94de59a8743556878042ef6c125e0fe": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之九十三。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、93パーセント。ピットインせよ。"
+  },
+  "3c990e0ffbc20f790ccab4ceff27de02a5d959477f14699cbde29b05edeba5bb": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之九十四。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、94パーセント。ピットインせよ。"
+  },
+  "3f4db97282ed58af43e1d4869b4343091f04f25e84e7df095d97b7b4b9ea4dcb": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之九十五。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、95パーセント。ピットインせよ。"
+  },
+  "3c68c4dee6ce9ff5c0954a5431c14c803c641c4d8b9aef61d4504de6f6fffd07": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之九十六。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、96パーセント。ピットインせよ。"
+  },
+  "9b86260e580379a86d53c142b27797c5f80f5bbfbb97b0beb4061d477b030103": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之九十七。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、97パーセント。ピットインせよ。"
+  },
+  "c163630b9e245c565b7de75e002e1d849db3179d5ba7ac7bdaf7aa3201588202": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之九十八。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、98パーセント。ピットインせよ。"
+  },
+  "e5a864f20595b82b92a465197ddc40e6373a5500d91360552b1eb9ef470dec53": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之九十九。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、99パーセント。ピットインせよ。"
+  },
+  "52f8deaadec76378b4656485736380a750d4ca0f4c167acce9a5527592cf1d1a": {
+    "category": "tv_dialogue",
+    "zh": "轮胎受损。右前轮，百分之一百。请进维修区。",
+    "ja": "タイヤに損傷。右フロント、100パーセント。ピットインせよ。"
+  },
+  "f965172511784c266345f2cdc37e9c0c68c24e2fe228f071a4e618a18239f843": {
+    "category": "tv_dialogue",
+    "zh": "引擎在硬撑。",
+    "ja": "エンジンが苦しんでいる。"
+  },
+  "ff42a2233cdd7f74c3341c89b38553c9071da55d7adbf8a55fd8af2445eb51a1": {
+    "category": "tv_dialogue",
+    "zh": "前面有两辆落后一圈的赛车。",
+    "ja": "前方に周回遅れのマシン二台。"
+  },
+  "963e0b1cb105597cdec60a8b7d457ca69c7f09209f3d29f3a4b78be262d8606c": {
+    "category": "tv_dialogue",
+    "zh": "损伤检查结束。未发现受损。",
+    "ja": "損傷チェック終了。ダメージは認められない。"
+  },
+  "fdf74429f00820c2da078a427dd20ee21402f601928bb6e6750ae591cc78efc8": {
+    "category": "tv_dialogue",
+    "zh": "无法行驶。无法行驶。",
+    "ja": "走行不能。走行不能。"
+  },
+  "eec4fcedadacf16536daf2c711332719ffbbe2c4ac719040f397d8da0c2c5cb6": {
+    "category": "tv_dialogue",
+    "zh": "引擎状态良好。",
+    "ja": "エンジンは良好だ。"
+  },
+  "57126e0bccaefa41faaaccedb96dd6fbb750695320de3799e652f883dab49e02": {
+    "category": "tv_dialogue",
+    "zh": "无法继续比赛。",
+    "ja": "レース続行は不可能。"
+  },
+  "bad691ffe2ce97bd079af3e4a241c38ccf9cc104dbec256e9610b20669c15388": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏-10度。",
+    "ja": "現在気温、摂氏-10度。"
+  },
+  "0652299b7ffaf5570c6603625102631c7ed0d1a6af2862afd8cb6aeb792fde09": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏-9度。",
+    "ja": "現在気温、摂氏-9度。"
+  },
+  "ee03950058f5464b36398c51f7b4728fdac1108d90b8992d0bb3a83d5895c57c": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏-8度。",
+    "ja": "現在気温、摂氏-8度。"
+  },
+  "ca93f40997ba39d51daff60250122340fdb891c06a9a52e9a5019410446b5671": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏-7度。",
+    "ja": "現在気温、摂氏-7度。"
+  },
+  "ac760cc69c318d77eda1ce12b76f0a2eba27eaa887ef1cf592a078ee40cd0b85": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏-6度。",
+    "ja": "現在気温、摂氏-6度。"
+  },
+  "25f6f3d6c3ddec2f2420aa3fe3219fec224194ce9014d86ce46fb869a5850e5c": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏-5度。",
+    "ja": "現在気温、摂氏-5度。"
+  },
+  "cae873c1b8992a7b9c42f0f652d348e5cb0342a51cb37e1810901cc71ef0a338": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏-4度。",
+    "ja": "現在気温、摂氏-4度。"
+  },
+  "5c26911bb206e6f3852a54c37c6905177a3e7551c3b3ef33c158b5557d66c1a7": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏-3度。",
+    "ja": "現在気温、摂氏-3度。"
+  },
+  "0b34fcd25dea16d0aa86fa7c718df8850f22154ec6040affe275db23dce658b6": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏-2度。",
+    "ja": "現在気温、摂氏-2度。"
+  },
+  "a2e325c7934b56d9d647372b3578c8388980d6f580837d93faf0ee657cd5adf5": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏-1度。",
+    "ja": "現在気温、摂氏-1度。"
+  },
+  "71076c5c1f6d4cada026b4409737e75414d929293e115fa6173f0e4fa397cab9": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏0度。",
+    "ja": "現在気温、摂氏0度。"
+  },
+  "7c0b682ec36a812eae0bb3d689317be24738aa4d58eea6d119031a386e62153d": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏1度。",
+    "ja": "現在気温、摂氏1度。"
+  },
+  "951238f5b2998ca6d242e4bbf49db149c31d0daf6be36bec2e776215b8b5aec1": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏2度。",
+    "ja": "現在気温、摂氏2度。"
+  },
+  "1620adaa3a580afea35bf681ec1c706d964df4c1e7fe5da840b25e46a40084b5": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏3度。",
+    "ja": "現在気温、摂氏3度。"
+  },
+  "c55bcb6357b91bfb6e7d1288cbd5f0f53848572c6b7a4d004345a32200d3a38d": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏4度。",
+    "ja": "現在気温、摂氏4度。"
+  },
+  "e5e99c4919aba4ab63921ab2ecb45078daffd3ddbd683dc38228ddef4ea55af8": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏5度。",
+    "ja": "現在気温、摂氏5度。"
+  },
+  "8822820e35970c0334e0210693ff10aba612fb65d33648d980abafea4d3320d0": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏6度。",
+    "ja": "現在気温、摂氏6度。"
+  },
+  "b41fc0ca7b44cce54f401aadd5332cf9f74b4480eab629b14d44ebfe5ef1b4e9": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏7度。",
+    "ja": "現在気温、摂氏7度。"
+  },
+  "78fc395eff00120c7dbdc84391575cf7f6f5968ffdcf5ef36db928feab50166a": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏8度。",
+    "ja": "現在気温、摂氏8度。"
+  },
+  "65ea1f62d63638f57edee8eb0127b34b70f4bf0166a357e6700a48c525802362": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏九度。",
+    "ja": "現在気温、摂氏九度。"
+  },
+  "84f75335219da95ac46d0fa9b5e50dc206f31177ce0130779fb4b999f178569d": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏10度。",
+    "ja": "現在気温、摂氏10度。"
+  },
+  "6037b09e0dfae6fcc3b2b9d8846fdd5d8386f2e8b2dbc572eff27fa6b05ff784": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏11度。",
+    "ja": "現在気温、摂氏11度。"
+  },
+  "69f85401438112c1c4ceba570a333f03e242574360c4eaf9bafc7b3a0c60fafd": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏12度。",
+    "ja": "現在気温、摂氏12度。"
+  },
+  "d409b557cebe7ee9c220077efcd4e43a8851425c5e369e605faf2788d05a7903": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏13度。",
+    "ja": "現在気温、摂氏13度。"
+  },
+  "e4bbc79c5f81c83d6b0066740a9fa11d6fe1721390612ba955ae2eeaf9c3bd65": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏14度。",
+    "ja": "現在気温、摂氏14度。"
+  },
+  "901a6f215cf9a035b789b82a63488b08ab8bd423b81b3217d41c631713d56d2c": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏15度。",
+    "ja": "現在気温、摂氏15度。"
+  },
+  "657abce7fb310d4e7241842f0b2482e33a7133309f6fef9295845ab4ee9acb48": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏16度。",
+    "ja": "現在気温、摂氏16度。"
+  },
+  "61a501be6922a5c8273e8e6ac4abca0d2a0507509afb77c4f9afe3a161c1622f": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏17度。",
+    "ja": "現在気温、摂氏17度。"
+  },
+  "3fd93bb31e9cd47aea7a5444517151130218cc301173f4c6cdcc9b826c64ed4c": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏18度。",
+    "ja": "現在気温、摂氏18度。"
+  },
+  "2f9ea9f8e5ae47c791613d14ed88b7d7934f60660da8ba19ffee19c3f6ab381d": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏19度。",
+    "ja": "現在気温、摂氏19度。"
+  },
+  "3887b3feff2a9c28d3d83bf563aa990316ceb44cc8950f5382f61946a7d1f9d7": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏20度。",
+    "ja": "現在気温、摂氏20度。"
+  },
+  "ca1cedf259b24a4797eb169f985b233f17be453db37a16e20bf2aff7a391f187": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏21度。",
+    "ja": "現在気温、摂氏21度。"
+  },
+  "2565009dd019ac333a10f8cec59f2eeeda68bd4ba07ac039d8ff8a920c2d274f": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏22度。",
+    "ja": "現在気温、摂氏22度。"
+  },
+  "4bd2105b510cd9a440ab4914ea4946e2b5f137cb7b0fba840f39850b3b004fce": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏23度。",
+    "ja": "現在気温、摂氏23度。"
+  },
+  "c45b5eb241e96582024bab004d9e3cce228d8f3ed5dc7e3425ad9b2359d9e8b4": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏24度。",
+    "ja": "現在気温、摂氏24度。"
+  },
+  "69ce4b4b7cd7581bf775702c0f675f5ff4521895734e57efbf2896dc9958e15f": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏25度。",
+    "ja": "現在気温、摂氏25度。"
+  },
+  "287c00f9b0da8399ecdc27ee4867b432e6c027bffb43d3fc3720b67b912d7327": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏26度。",
+    "ja": "現在気温、摂氏26度。"
+  },
+  "dc7a94b715992fe8481bde11208395faf3c9ce1161582d88a258a8b789630215": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏27度。",
+    "ja": "現在気温、摂氏27度。"
+  },
+  "0e0dd25170e8aba89c693af4cd51daad840fd2206e5f7223ac28bc920a604a5a": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏28度。",
+    "ja": "現在気温、摂氏28度。"
+  },
+  "44cd50a371dad150ee483a51146adbe402174517a66d2e959716a6a76bf5d368": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏29度。",
+    "ja": "現在気温、摂氏29度。"
+  },
+  "6837b7860480a709ee7622b8021b3327d4316c0274c1aa01a27079509d62e98a": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏30度。",
+    "ja": "現在気温、摂氏30度。"
+  },
+  "e9efe96c55c26a21643d1616d904977f02a6486d489071289ccfece498541779": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏31度。",
+    "ja": "現在気温、摂氏31度。"
+  },
+  "d55d02ef4b64e8c18b8d6bf8403bd00cfc7676cdf66f176ff5aa7af308ab9b8b": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏32度。",
+    "ja": "現在気温、摂氏32度。"
+  },
+  "a03362f544b00657ea5e035a1edf535b50ca5838047d782d17ffc6db49f64bed": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏33度。",
+    "ja": "現在気温、摂氏33度。"
+  },
+  "96ac0f8eea3aed1151aba45c84cccea882ea30b1860e69bd702c12f9052570ee": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏34度。",
+    "ja": "現在気温、摂氏34度。"
+  },
+  "03b5eedee88191751319427942c9cf82b59092cb4ab2d534e3d6c5e60bd1970d": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏35度。",
+    "ja": "現在気温、摂氏35度。"
+  },
+  "95627cbf95884127ca79533986b93935c40488bb3f9b29b793ba2fc03fa4d991": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏36度。",
+    "ja": "現在気温、摂氏36度。"
+  },
+  "cb63f585d69c7a477faa64433592bc885f4133012400aeff34df393375fc1362": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏37度。",
+    "ja": "現在気温、摂氏37度。"
+  },
+  "96415506e90d6adcc8d9374098260cde22480255ab516bf646461ff3a7e030c9": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏38度。",
+    "ja": "現在気温、摂氏38度。"
+  },
+  "e6845dba90d6bb60e34690361b5359a1f7870353e4e1a9b42ef43b38cbcecd17": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏39度。",
+    "ja": "現在気温、摂氏39度。"
+  },
+  "879ab84aa2a26c1a3a16762608b495383c3fa7c8015c9775228b3730bf428115": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏40度。",
+    "ja": "現在気温、摂氏40度。"
+  },
+  "d25bf34f86e721679d21a1cbc392e71110c30520a63b1a939ad3be713f562d81": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏41度。",
+    "ja": "現在気温、摂氏41度。"
+  },
+  "2cd659694c28ab0d00a7a894345583c1a2ca50cc8daf39ed00f0b4cdb259fdc5": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏42度。",
+    "ja": "現在気温、摂氏42度。"
+  },
+  "d41209cd13da5fc7cd2bcd025242c94cda0f86f4fe0b3f13ab7cbd90bf1cdb57": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏43度。",
+    "ja": "現在気温、摂氏43度。"
+  },
+  "a7499d9d992b291d11098d6c3387813393571903bfcc64d4a899a785048a560c": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏44度。",
+    "ja": "現在気温、摂氏44度。"
+  },
+  "386541efb505fc329c368e36ece18fb3ad96d07cfe6a36cc03dd42ee3c38e3c3": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏45度。",
+    "ja": "現在気温、摂氏45度。"
+  },
+  "c6a1eb524f34f1bdc86b077c7a3e3b12251bc5d73aa43b7624e089f576a3c97b": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏46度。",
+    "ja": "現在気温、摂氏46度。"
+  },
+  "cf83073a825053ad546a618137ce8ac1cd336955ddb74a6d395cca33fd6f0b4c": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏47度。",
+    "ja": "現在気温、摂氏47度。"
+  },
+  "607b5a970fe9863a0cf787f4fd21d4c279149bf599dbcdef5d4d5afca4797609": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏48度。",
+    "ja": "現在気温、摂氏48度。"
+  },
+  "ac989e79b600d7457f496e2dfe293e10b551d77dfe5a5c0669a1ce2329adbb35": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏49度。",
+    "ja": "現在気温、摂氏49度。"
+  },
+  "d83e406fdf7a9101f92a091560b7638cf9b4686717a71c57e696fdd2c6d32442": {
+    "category": "tv_dialogue",
+    "zh": "目前气温是摄氏50度。",
+    "ja": "現在気温、摂氏50度。"
+  },
+  "40bbd21b6a5a1bda545190dd20b88babd45915ea5ffede51b0f8a8245122281a": {
+    "category": "tv_dialogue",
+    "zh": "第2名从后方快速逼近。",
+    "ja": "2位の車が後方から急接近。"
+  },
+  "51b9fc425600b366d8bc8166ba37e7c6143f1c516fef8f6c612c67aefe3633f7": {
+    "category": "tv_dialogue",
+    "zh": "第3名从后方快速逼近。",
+    "ja": "3位の車が後方から急接近。"
+  },
+  "a88a1f64a2f67c5471b7bc42593d6dd0371f8a91dbc592abdd3599f2927f49d2": {
+    "category": "tv_dialogue",
+    "zh": "第4名从后方快速逼近。",
+    "ja": "4位の車が後方から急接近。"
+  },
+  "29af90131c473ad3f114b2d05ed97d51ca8a6be3ed2332a3ee23600f1790b46d": {
+    "category": "tv_dialogue",
+    "zh": "第5名从后方快速逼近。",
+    "ja": "5位の車が後方から急接近。"
+  },
+  "fedb05ebed490b757a66d3cb2da14834e97d9554b9b66a7f915aea9bc9674c90": {
+    "category": "tv_dialogue",
+    "zh": "第6名从后方快速逼近。",
+    "ja": "6位の車が後方から急接近。"
+  },
+  "e8d582f215e82f944957adbb0552d36100bd7ad3e0aadf74924d9cbc3729233a": {
+    "category": "tv_dialogue",
+    "zh": "第7名从后方快速逼近。",
+    "ja": "7位の車が後方から急接近。"
+  },
+  "c32e8b8fd784cb431f372013fe94ce4afca5c2dc0b9a34cfd5a5c98a906a428c": {
+    "category": "tv_dialogue",
+    "zh": "第8名从后方快速逼近。",
+    "ja": "8位の車が後方から急接近。"
+  },
+  "aed8d71160f9b82c6d460e1713ca8d4867cd390ab92e02812a0cc9c1bd30e1f4": {
+    "category": "tv_dialogue",
+    "zh": "第9名从后方快速逼近。",
+    "ja": "9位の車が後方から急接近。"
+  },
+  "3bfa5a5f0da0e0bd55458e8c097cc1fd81923760634fe84aa649df25c49b75aa": {
+    "category": "tv_dialogue",
+    "zh": "第10名从后方快速逼近。",
+    "ja": "10位の車が後方から急接近。"
+  },
+  "118f475e1e468f2fa6285a6cb5ee4c3e9bd38545298e0195e9cd24f4cae38022": {
+    "category": "tv_dialogue",
+    "zh": "第11名从后方快速逼近。",
+    "ja": "11位の車が後方から急接近。"
+  },
+  "076d9b4e2f4d94c7223fd0af762a31609e2bc8e84215cb43e124455bdc1307f6": {
+    "category": "tv_dialogue",
+    "zh": "第12名从后方快速逼近。",
+    "ja": "12位の車が後方から急接近。"
+  },
+  "93d0c2bb29e5631e66f694e51f00a18a391642db47fe04c0a07711b5b9f46378": {
+    "category": "tv_dialogue",
+    "zh": "第13名从后方快速逼近。",
+    "ja": "13位の車が後方から急接近。"
+  },
+  "5172cd3f8bbe286d8cbd34eeadbf1f5c02d0f86b41081bd9841765c2825e06f2": {
+    "category": "tv_dialogue",
+    "zh": "第14名从后方快速逼近。",
+    "ja": "14位の車が後方から急接近。"
+  },
+  "27037e083c114ac4a43d63a0182c79206d3a5da5cb17e210cd89cf677655c1c0": {
+    "category": "tv_dialogue",
+    "zh": "第15名从后方快速逼近。",
+    "ja": "15位の車が後方から急接近。"
+  },
+  "9bd61f9032f702a9b21e41eaa95cdc3f31ffa91d008bccee2e10402e99a28aab": {
+    "category": "tv_dialogue",
+    "zh": "第16名从后方快速逼近。",
+    "ja": "16位の車が後方から急接近。"
+  },
+  "75ef284b12e215a0708cc152f60618eb50278005a7607cc34e99fc1e4da957f3": {
+    "category": "tv_dialogue",
+    "zh": "第17名从后方快速逼近。",
+    "ja": "17位の車が後方から急接近。"
+  },
+  "29edfbc23ac28087e123a2211600f80a2bdcddc3f26f4552b7120752047a67f4": {
+    "category": "tv_dialogue",
+    "zh": "第18名从后方快速逼近。",
+    "ja": "18位の車が後方から急接近。"
+  },
+  "8dca180979894dcba5842e39a9a514dde3aa2b5bcc04d56f81ce28de7ebca0f4": {
+    "category": "tv_dialogue",
+    "zh": "第19名从后方快速逼近。",
+    "ja": "19位の車が後方から急接近。"
+  },
+  "8ec3d93bc4f56ee0e39ba22fcf87f155be3b1c34552ddd90ea5649d07c8762a9": {
+    "category": "tv_dialogue",
+    "zh": "第20名从后方快速逼近。",
+    "ja": "20位の車が後方から急接近。"
+  },
+  "c65a4b52a8aba713f7cbcb770af317266afc3548d57ac76320560d642973b4a4": {
+    "category": "tv_dialogue",
+    "zh": "第21名从后方快速逼近。",
+    "ja": "21位の車が後方から急接近。"
+  },
+  "f1d0f706af1cc41e0a44acc54a6886d694e4ede3c42cd51d8323cb5dec03fa62": {
+    "category": "tv_dialogue",
+    "zh": "第22名从后方快速逼近。",
+    "ja": "22位の車が後方から急接近。"
+  },
+  "0ab8dd32a30f56df62ab8e86cc2501b9a2507913b8299c1f082ec1964b315d3d": {
+    "category": "tv_dialogue",
+    "zh": "已检查的部位和故障项，全部通过。",
+    "ja": "点検した各部と故障項目はすべてクリア。"
+  },
+  "1d86c95a912c7eb6f6fef96d006a16821c2158894908556beefc5d0e29150c06": {
+    "category": "tv_dialogue",
+    "zh": "危险。最坏的情况会和前车发生接触。",
+    "ja": "危険だ。最悪の場合、前走車と接触する。"
+  },
+  "80f6e7720616dafefdeee49848bdaf836b5200a7bd2c808855525c16da0c47ae": {
+    "category": "tv_dialogue",
+    "zh": "尚未确认有故障。",
+    "ja": "トラブルは確認できない。"
+  },
+  "e188206864e0f06db7da050ba3a20b26a3566ce31b6ea97731f8cd55cb9a59f5": {
+    "category": "tv_dialogue",
+    "zh": "车身多处已经损坏。",
+    "ja": "ボディの各部が破損している。"
+  },
+  "fe51977a74fe63b01b11bcc6fb54f05801aa5e6106f1be588b2afd22e3f4170f": {
+    "category": "tv_dialogue",
+    "zh": "已检查的机械部件，状态良好。",
+    "ja": "点検した機械部分は快調だ。"
+  },
+  "b7966b01944f206121c34df5e6b0e1f4831ca7ad0605c86d29472e2742f11e56": {
+    "category": "tv_dialogue",
+    "zh": "车身目前稳定。",
+    "ja": "マシンは現在安定している。"
+  },
+  "4b91aa09de0b91c7af23ac87a0d4155e5979ad5ebbcf778348bf1d7a22ce6c3c": {
+    "category": "corner_gear",
+    "zh": "T1，2档。",
+    "ja": "第1コーナー、2速。"
+  },
+  "a4d26fb31f722b7d0657dbf38f3a470609b51d0877252ca773003d105ae8fab6": {
+    "category": "corner_gear",
+    "zh": "T1，3档。",
+    "ja": "第1コーナー、3速。"
+  },
+  "d0bddd85bb810e37d36e940e643ea8ec5ac163ee0c0be674fa58ccca9e2380fb": {
+    "category": "corner_gear",
+    "zh": "T1，4档。",
+    "ja": "第1コーナー、4速。"
+  },
+  "71116762e17dc43ea01a21541150ca47d9fb2ac80b52f2db1dd20c26a58f1041": {
+    "category": "corner_gear",
+    "zh": "T2，3档。",
+    "ja": "第2コーナー、3速。"
+  },
+  "9f033c396e73458591aed7b4d1dbc47eef1827b0f6f33e2d8a444b6b84a6d201": {
+    "category": "corner_gear",
+    "zh": "T2，6档。",
+    "ja": "第2コーナー、6速。"
+  },
+  "7effff15d94ee2ea65c71c6da929584b130a30293875dc40d52801d47a98df29": {
+    "category": "corner_gear",
+    "zh": "T3，2档。",
+    "ja": "第3コーナー、2速。"
+  },
+  "eef3d16b1a49e08edb6726d9abfce32d52df5af60eb6cb47ea792d03ebdc7299": {
+    "category": "corner_gear",
+    "zh": "T3，5档。",
+    "ja": "第3コーナー、5速。"
+  },
+  "dc6bfc38da637fc26062c782b6aacea655b7fec3556e6d3d8b39b91b3918a8dd": {
+    "category": "corner_gear",
+    "zh": "T3，6档。",
+    "ja": "第3コーナー、6速。"
+  },
+  "4f7ef36630ad1856195610f44955403d5369f778c90bb0747d9edbfc9d9066bc": {
+    "category": "corner_gear",
+    "zh": "T4，3档。",
+    "ja": "第4コーナー、3速。"
+  },
+  "fa032b67474f57494108016ee25a03b2e150c36a5b03212c02680a4599acaf8b": {
+    "category": "corner_gear",
+    "zh": "T4，6档。",
+    "ja": "第4コーナー、6速。"
+  },
+  "f92d66a7505d638609e06976256efeb51b0237e1a88fa0b6ededa8d2a68dee32": {
+    "category": "corner_gear",
+    "zh": "T5，2档。",
+    "ja": "第5コーナー、2速。"
+  },
+  "eb691d28a48e23d7d8db46031194d5faddd15fc8c922aa6162b9b37ef381b1a0": {
+    "category": "corner_gear",
+    "zh": "T5，6档。",
+    "ja": "第5コーナー、6速。"
+  },
+  "09c1451248af5a6dd57f00d3db2b12ad6a49aa3952adcf5f796fd253342beeaf": {
+    "category": "corner_gear",
+    "zh": "T6，1档。",
+    "ja": "第6コーナー、1速。"
+  },
+  "3e10051050699149744b551508b83a448ac5af051c76b400eb9d02048df91e41": {
+    "category": "corner_gear",
+    "zh": "T6，6档。",
+    "ja": "第6コーナー、6速。"
+  },
+  "ad6fd4ab1339fcad6d8deeabe15131433d163327ff78429495aa9af09f2b5bb8": {
+    "category": "corner_gear",
+    "zh": "T7，4档。",
+    "ja": "第7コーナー、4速。"
+  },
+  "cdcdffc9e94d0b7dbacd21f65159ccd4f86cc6870e8921a5939e5f8b0ac496f8": {
+    "category": "corner_gear",
+    "zh": "T7，5档。",
+    "ja": "第7コーナー、5速。"
+  },
+  "be002af0f1cc05bf3f7d07587574713a8dac3d69d057dfe42ddc9c5636cd6b15": {
+    "category": "corner_gear",
+    "zh": "T8，2档。",
+    "ja": "第8コーナー、2速。"
+  },
+  "3f62e7186e47ad8bfa6eada8e7325f8f57c7c2153a3bdde5fd69b6ce538e5bfa": {
+    "category": "corner_gear",
+    "zh": "T9，3档。",
+    "ja": "第9コーナー、3速。"
+  },
+  "20638fefefcdc409e421d690892297c22715fc02b54b8433e6b8a4aa08560cdb": {
+    "category": "corner_gear",
+    "zh": "T9，5档。",
+    "ja": "第9コーナー、5速。"
+  },
+  "86eb31fb3794986446fc42824161cbec491c4792acb716ce1487236ba1f9a5c3": {
+    "category": "corner_gear",
+    "zh": "T10，2档。",
+    "ja": "第10コーナー、2速。"
+  },
+  "13491b2cf6545f5065080e1b7fd863e1229dd39e0a25fff436e9b3bce5beeb37": {
+    "category": "corner_gear",
+    "zh": "T10，6档。",
+    "ja": "第10コーナー、6速。"
+  },
+  "d3bcb100c023a3790dcc9fae6fbeedb60a86bd2c1d6381ed3e2264e23cc2e4bf": {
+    "category": "corner_gear",
+    "zh": "T10，7档。",
+    "ja": "第10コーナー、7速。"
+  },
+  "6ee23ebba66c47679d635e510c1e610cacd1556bcd655047601c8b93a6ffab06": {
+    "category": "corner_gear",
+    "zh": "T11，3档。",
+    "ja": "第11コーナー、3速。"
+  },
+  "a772bc66e39ea4182524fd381dc972b0272f0be16c05f21a06b5dcc8ed86732d": {
+    "category": "corner_gear",
+    "zh": "T12，3档。",
+    "ja": "第12コーナー、3速。"
+  },
+  "277f8642e2913db48d421b20828480e9ea585e776e83f0908830f8ab267aa607": {
+    "category": "corner_gear",
+    "zh": "T13，2档。",
+    "ja": "第13コーナー、2速。"
+  },
+  "83fe6ed3b370e4577775032f2946d1bcdff00fb96df2e62073495b27537a1477": {
+    "category": "corner_gear",
+    "zh": "T13，6档。",
+    "ja": "第13コーナー、6速。"
+  },
+  "047a548338f061ce0e0339a0a1aed89109ac6320603ed758efb429a01cd2a42e": {
+    "category": "corner_gear",
+    "zh": "T13，7档。",
+    "ja": "第13コーナー、7速。"
+  },
+  "17d4db3cffa7dd953087e82a07eaef83d4f1f5a03bf5adc01c509c8f27a07c91": {
+    "category": "corner_gear",
+    "zh": "T14，3档。",
+    "ja": "第14コーナー、3速。"
+  },
+  "a72413a673e5d7a1c4a46c03232836330ad79a9a8a7d525a4a9362321613f47f": {
+    "category": "corner_gear",
+    "zh": "T15，6档。",
+    "ja": "第15コーナー、6速。"
+  },
+  "e92f60fab0a9c9dcbe90e050d31a98817916f97c9844235125a74a1b46188836": {
+    "category": "corner_gear",
+    "zh": "T17，2档。",
+    "ja": "第17コーナー、2速。"
+  },
+  "cdf0fae75305174a22c3a64bae093a7b54d12408fd1ce5e215f39a65161e6492": {
+    "category": "corner_gear",
+    "zh": "T18，5档。",
+    "ja": "第18コーナー、5速。"
+  },
+  "29a30d50452fd5d52bfa192f7a0bfba1312df8a6ca0806105570be43a83a59c0": {
+    "category": "corner_gear",
+    "zh": "T18，6档。",
+    "ja": "第18コーナー、6速。"
+  },
+  "b3dfcd1378f272585a4f828877c0ff3a8c9151db8e3775a6a25cdd252dc894c0": {
+    "category": "corner_gear",
+    "zh": "T20，3档。",
+    "ja": "第20コーナー、3速。"
+  },
+  "1cb8b821ce6b0a0867223e25d76f1d140940093c2f77d539107e01f5e1334fe4": {
+    "category": "corner_gear",
+    "zh": "T22，6档。",
+    "ja": "第22コーナー、6速。"
+  },
+  "ab4c66446613e7ed8cad698c94e1b71013f176f88080bd5be50c1d83c8c2f05c": {
+    "category": "corner_gear",
+    "zh": "T10，入弯2档。",
+    "ja": "第10コーナー、進入、2速。"
+  },
+  "4b095612d09019d977c978ef3192bce0ccd546a29089cf3463c11e932bdd82fb": {
+    "category": "corner_gear",
+    "zh": "T13，入弯4档。",
+    "ja": "第13コーナー、進入、4速。"
+  },
+  "dc8875f6f58b74ba724f62c96a7b3a189973c03b862ebd7dd7b38154688a4dd4": {
+    "category": "corner_gear",
+    "zh": "T3，入弯4档。",
+    "ja": "第3コーナー、進入、4速。"
+  },
+  "7473ee4ca605ba15c51d763cda20c6abb870aaf07927b338ab1764ba7198b185": {
+    "category": "corner_gear",
+    "zh": "入弯2档。",
+    "ja": "進入、2速。"
+  },
+  "64c69e4daecf481b698d57ec629e89d28717743897bf8a8eac442bd79d2fbd8f": {
+    "category": "corner_gear",
+    "zh": "入弯3档。",
+    "ja": "進入、3速。"
+  },
+  "91c2bc1eb496c689289c9dc33098cefe87c66d3219f33c8c07f118ea7b978830": {
+    "category": "corner_gear",
+    "zh": "入弯4档。",
+    "ja": "進入、4速。"
+  },
+  "bebbcf296ba1ba5c6a9bb4792f8828aeeb168c2ec1bd08880a5c3daef46d46b6": {
+    "category": "corner_gear",
+    "zh": "入弯5档。",
+    "ja": "進入、5速。"
+  },
+  "3110066dcdd08f3b5bab0ed2da38202f20045e44939b688e535db16fce3d06d5": {
+    "category": "corner_gear",
+    "zh": "入弯6档。",
+    "ja": "進入、6速。"
+  },
+  "7879e56450e8bae0ea308fac9e43d6cf2f823732415d6762c64dd2356a392ad2": {
+    "category": "corner_gear",
+    "zh": "入弯2档，出弯3档。",
+    "ja": "進入は2速、出口は3速。"
+  },
+  "4f118b6bf174ef76e88259cb24b8b0e5ae316c77a30484baf769d3ecb0a4208c": {
+    "category": "corner_gear",
+    "zh": "入弯3档，出弯2档。",
+    "ja": "進入は3速、出口は2速。"
+  },
+  "cf009dc2898dffe2f3facba68aff0daa61ff4be5c51d6560254857b39fd2c4db": {
+    "category": "corner_gear",
+    "zh": "入弯5档，出弯4档。",
+    "ja": "進入は5速、出口は4速。"
+  },
+  "6fb38abcb8291c584eb57a0a51ad830415a94d206de951e86da76ed88d50e373": {
+    "category": "corner_gear",
+    "zh": "入弯出弯均用2档。",
+    "ja": "進入も出口も2速。"
+  },
+  "8eae87f55d52da76d339d9a2789a55d3f949c8f0766aa86ecef05a4f454d1f7c": {
+    "category": "corner_gear",
+    "zh": "入弯出弯均用3档。",
+    "ja": "進入も出口も3速。"
+  },
+  "cdbc7e63d09ecb951b66b6b73e286f5d84fc05c072c0e927419774b3e4e4cc36": {
+    "category": "corner_gear",
+    "zh": "入弯出弯均用4档。",
+    "ja": "進入も出口も4速。"
+  },
+  "2318d73548d7c30d71fd258e900efa80ba331e95fee9a489089d14bb0429afd5": {
+    "category": "corner_gear",
+    "zh": "入弯出弯均用5档。",
+    "ja": "進入も出口も5速。"
+  },
+  "443246688efcc9addd313e2dd5cb86a845ae43994fb9219bedb7955a32adfab1": {
+    "category": "corner_gear",
+    "zh": "出弯用2档。",
+    "ja": "出口は2速。"
+  },
+  "e2674dddc30aa1912145ec907042c18b40737f04ef94c62fb9bb33b4d57c8c04": {
+    "category": "corner_gear",
+    "zh": "出弯用3档。",
+    "ja": "出口は3速。"
+  },
+  "0490fc30da92524beca12acf9d16948eafbb63b20305d2552cf61533f884960b": {
+    "category": "corner_gear",
+    "zh": "出弯用4档。",
+    "ja": "出口は4速。"
+  },
+  "9c79199ae94c8bf08e7083373646f3852783d59efc6ad90ab87d4b313cb0c4e6": {
+    "category": "corner_gear",
+    "zh": "出弯用5档。",
+    "ja": "出口は5速。"
+  },
+  "643849c27ed24c88eb620d3413b9e079a8096bd7615d2c828eb6972f5a1a2b32": {
+    "category": "corner_gear",
+    "zh": "出弯用6档。",
+    "ja": "出口は6速。"
+  },
+  "9a2ec3dba9d75909d14c071a05683a55e20f573d3709ecc8617f3c069986d900": {
+    "category": "corner_gear",
+    "zh": "出弯用7档。",
+    "ja": "出口は7速。"
+  },
+  "199399a23b47c02cf94e61f39ad800800015e5167a1866711781693328a8886f": {
+    "category": "corner_gear",
+    "zh": "出弯用8档。",
+    "ja": "出口は8速。"
+  },
+  "5eb8668c159026813e053674452437384675df99e63086187d8ec40380005b89": {
+    "category": "control",
+    "zh": "档位建议已开启。",
+    "ja": "ギア案内はオンだ。"
+  },
+  "a63c8d069ec7f493e3fee853daef4bb5704109646350854545bff90655a1e02c": {
+    "category": "control",
+    "zh": "档位建议已关闭。",
+    "ja": "ギア案内はオフだ。"
+  },
+  "ef4ad9ebf0328eeef155b3fec451753707d6854758a26399ba1ec2a961719795": {
+    "category": "control",
+    "zh": "当前赛道暂无档位建议。",
+    "ja": "このコースのギア案内データはまだない。"
+  },
+  "024dacd6f5e4636ad2519f7eb503c3e525183eb99596d55bf31b50ccdc7e03a0": {
+    "category": "battle",
+    "zh": "给前车压力，到隧道出口。",
+    "ja": "プレッシャーをかけろ。トンネル出口まで。"
+  },
+  "f80fc3c89a09d251947888f9b001cb91e13ca9a24b98346c8e3f972e1ddcc91e": {
+    "category": "battle",
+    "zh": "给前车压力，到一号弯。",
+    "ja": "プレッシャーをかけろ。１コーナーまで。"
+  },
+  "0d0c4ca6246a02167dbcf3f2605a251cfbc5482f782a9998700d43636b5548f3": {
+    "category": "battle",
+    "zh": "给前车压力，到上坡尽头。",
+    "ja": "プレッシャーをかけろ。坂の上まで。"
+  },
+  "c1633f03eea90e6581b5cd855f45b6d2ac14e0dc013bb1db44f2bd93042887c9": {
+    "category": "battle",
+    "zh": "给前车压力，到刹车区。",
+    "ja": "プレッシャーをかけろ。ブレーキングまで。"
+  },
+  "16dd62e121f68d913eea9445546e9399c79bb0e67cd125b1ddb7ac034f4c9fe2": {
+    "category": "battle",
+    "zh": "给前车压力。",
+    "ja": "プレッシャーをかけろ。"
+  },
+  "5dd59cf3551c4fc6f1fd85537987022df39b99693dd579d42a3e0d39d1b37935": {
+    "category": "battle",
+    "zh": "刹车区前已追近。",
+    "ja": "ブレーキ前、接近中だ。"
+  },
+  "387462b2473f97908212b3b2e2c205ad69ef51d4daec524fda1b34f60cdfb8f0": {
+    "category": "battle",
+    "zh": "刹车时，差距在缩小。",
+    "ja": "ブレーキングで詰めている。"
+  },
+  "ea22f7c46f359ef7ac42d75b73babeebea06d2e500989e03ceb7a79d5c7c2c05": {
+    "category": "battle",
+    "zh": "出弯速度占优。",
+    "ja": "立ち上がりはこっちが速い。"
+  },
+  "b56e1b0a825af36d608dfbc83625f3ccbe87de071b7f3e292e43b9c9772f8008": {
+    "category": "battle",
+    "zh": "在尾流里。",
+    "ja": "スリップに入った。"
+  },
+  "4dda914ef860fb8d43d5c25e60f0a6a35092a5c0c33735da2b22a1b2e83a93f8": {
+    "category": "battle",
+    "zh": "沿原线加速出弯。",
+    "ja": "ラインを保って立ち上がれ。"
+  },
+  "8715a2e2f87d049d0f3a520c543f561797f9d35e6f19132c0d475cf1f3439aad": {
+    "category": "battle",
+    "zh": "走外线，保持弯速。",
+    "ja": "アウトで旋回速度を保て。"
+  },
+  "9f48eac62f4811c9dfe7056583c61808af6d3f39b6330eecbe02a1c98ea53ef0": {
+    "category": "battle",
+    "zh": "守住外侧，靠弯速争并排。",
+    "ja": "アウトを保て。旋回速度で並べ。"
+  },
+  "e2a13fb9d877bd5b0c312039b620f0feaa3d6dc04c07682a1ea2fbaad3629398": {
+    "category": "battle",
+    "zh": "保持出弯加速，沿直线追。",
+    "ja": "立ち上がりで加速。直線で詰めろ。"
+  },
+  "4cbc589544d6d45a754c051aeff5581164ffba4054defab66b02fd980d2ca62b": {
+    "category": "battle",
+    "zh": "保持出弯加速，靠速度差争并排。",
+    "ja": "立ち上がりの加速を保て。速度差で並べ。"
+  },
+  "b128378abec911d8a6526c3903cb58ea4035a33465e8e916fa7306bd70c9cac6": {
+    "category": "battle",
+    "zh": "沿原线保持加速。",
+    "ja": "ラインを保って加速を続けろ。"
+  },
+  "f3cae32ea0d0ec780d649149a60b1e075bbf5b2ce80e5ff8286171b31b08af59": {
+    "category": "personality",
+    "zh": "我是导航计算机，阿斯拉达。",
+    "ja": "私はナビゲーションコンピューター、アスラーダ。"
+  },
+  "9e590387622824a9821ebc67c88da42ece31ab7db245d24f72b475e85ea3feb6": {
+    "category": "personality",
+    "zh": "我的使命是保护整台赛车，包括它的系统。",
+    "ja": "私の使命は、システムを含めたこのマシン全体を保護することだ"
+  },
+  "1f2d9d91afdad9abd5e43a819b529f8ff28d68e00f822a2b4c97baec9eefc52a": {
+    "category": "personality",
+    "zh": "对我来说，胜负并不重要。我是你的搭档。",
+    "ja": "私には勝ち負けは問題ではない。私はパートナーだ。"
+  },
+  "b695fd9ecac2868e9c1cc3e0aaf7a74273c7ada8730b817bbcddd3675a7c1b99": {
+    "category": "personality",
+    "zh": "能和你一起比赛，追逐同一个梦想，就够了。",
+    "ja": "君とレースを走り、君と同じ夢を追うことができればいい。"
+  },
+  "c129277bd9235bdbb5a7c54fa5d6fe77d8a23ca3d6f068e07b09896ac41b03e5": {
+    "category": "personality",
+    "zh": "不过，我觉得我开始理解你说的梦想了。",
+    "ja": "しかし、君のいった夢が理解できるような気がする"
+  },
+  "f4e4ed854507e04f303ccdd905b22e92f922b0f2dcafe90db3ac007c6450cc05": {
+    "category": "personality",
+    "zh": "你的梦想是什么？",
+    "ja": "君の夢は何だ。"
+  },
+  "0b4f2d56e0dda73240df9721c854eb09c70f43d12554516c09fe76379fbdcccd": {
+    "category": "personality",
+    "zh": "隼人，你想放弃赛车吗？",
+    "ja": "ハヤト、君はレースをやめたいのか。"
+  },
+  "c3beeb344b21be9c5fb00b0348a0c20ee697a9007ae7caa446ca649c5703b18b": {
+    "category": "anime_original",
+    "zh": "车身大部分确实已经损坏，但我的回路正常。",
+    "ja": "確かにボディの大部分は破損しているが私の回路は正常だ"
+  },
+  "3bdc26b8ef959a20c20ed6e55d38a0b221707742c0ae48d73c3056461353bc06": {
+    "category": "anime_original",
+    "zh": "因此，我无法转移到新的赛车上。",
+    "ja": "よって、新しいマシンに移ることはできない"
+  },
+  "532c4f73ce576eeb97e1fdd23f47156491e83ae965edd8c961503c602a2a72d1": {
+    "category": "anime_original",
+    "zh": "只有保护好现在的系统，我的存在才有价值。",
+    "ja": "現在のシステムを守ってこそ、私の存在価値がある"
+  },
+  "3c8ae5acb678d18fc0107b7b244ad0c106a130ed333efe0601249e577acb776d": {
+    "category": "anime_original",
+    "zh": "最高优先级的程序中，有一道防止我的智能系统被转移的保护系统。",
+    "ja": "最優先プログラムとして、私のサイバーシステムの移動を阻止するガードシステムが存在します"
+  },
+  "64cc97b7fe3691b2010658a82de607629d58c539ad16003b0a109c86539d1bdc": {
+    "category": "anime_original",
+    "zh": "请输入执行程序所需的密码。",
+    "ja": "プログラムを実行するためのパスワードをどうぞ"
+  },
+  "9974525eb85e5541b82a97e7918949d1ae7a01a69ea8df8d4f1eb03278dc27d9": {
+    "category": "anime_original",
+    "zh": "没有密码，无法执行。",
+    "ja": "パスワードがなければ実行不可能です"
+  },
+  "d4c44cc0b1d25b9d0c22df77c7122bf21af4e84bbdd3209b51abd02e968aca23": {
+    "category": "anime_original",
+    "zh": "太勉强了。轮胎受损太严重了。",
+    "ja": "無理しすぎだ。タイヤのダメージが大きすぎる。"
+  },
+  "69612bbc07ea5ebfc2ee04b3c20b0fef1dff811b5cb54838b82b6e130b1dc619": {
+    "category": "anime_original",
+    "zh": "隼人的体温比平时低了很多。启动加热器。",
+    "ja": "ハヤトの体温が通常よりかなり下がっている。ヒーター作動。"
+  },
+  "5871b2d4f42d040761c880d96ca4e91e9f99864dd72fde5381ca0f610a5d550f": {
+    "category": "anime_original",
+    "zh": "提高驾驶舱温度。",
+    "ja": "コクピットの温度を上昇させる。"
+  },
+  "52d85b63df0b981877c0b18d2918390fca61e1198996c0698d8538732b04d498": {
+    "category": "anime_original",
+    "zh": "各系统状态正常。",
+    "ja": "各システム、オールグリーン。"
+  },
+  "3e9aa2bdfd50d2b5ef6e5647796a21ad80ef16e2b87a6cf7fa3614a0740d0688": {
+    "category": "anime_original",
+    "zh": "为了保护隼人的安全，我给出的指示是当时的最佳选择。",
+    "ja": "私の出した指示は、ハヤトの安全を守るために最善のものだった。"
+  },
+  "34edaeeaa2054ddea545f4c945e02ca1b4b01d50fe94e4abb3309052b6755a44": {
+    "category": "anime_original",
+    "zh": "我的判断是正确的。更重要的是，今后别相信监视器上的画面。",
+    "ja": "私の判断は正しい。それより今後、モニター上の映像は信じるな。"
+  },
+  "9beca479374ada84fea34a696fb4de539b863220559d9df51ce25eabdc036669": {
+    "category": "anime_original",
+    "zh": "隼人，按照我的语音指示继续驾驶。",
+    "ja": "ハヤトは、音声による私の指示に従って、ドライビングを続けたまえ。"
+  },
+  "3d3dcc95eb1a5fc95621752924682ad76a8af38e051f4427e00eb29ca288a6ab": {
+    "category": "anime_original",
+    "zh": "前方一千五百米，发生事故。",
+    "ja": "コース前方千五百メートル、事故発生。"
+  },
+  "f98edd7f667a20f8980e702169df0e815d9110ca71cd4d36a7143bbbd618266d": {
+    "category": "anime_original",
+    "zh": "你连我百分之三十的性能都没发挥出来。",
+    "ja": "私の性能の三十パーセントも使いこなしていない。"
+  },
+  "aca4f9dce6324483e14c92756df5e7cb863afc05bb4bc0178cf7011eaaf530d7": {
+    "category": "anime_original",
+    "zh": "引擎即将达到临界点，开始倒计时。",
+    "ja": "エンジン臨界点へ、カウントスタート。"
+  },
+  "064cf3cd39ea6d3ce2c88358e4f330a5866d508f424f74f9ea8f66ebef8c7ed6": {
+    "category": "anime_original",
+    "zh": "系统检查通过。启动车手检查程序。",
+    "ja": "システムオールクリア。ドライバーチェックプログラム始動。"
+  },
+  "8eb290ae7c3cd3ca3f53b491e3f1998c2003b589c84a6035d748b2230d6dcd16": {
+    "category": "anime_original",
+    "zh": "减速。制动系统过热。",
+    "ja": "速度を落とせ。ブレーキシステムが過熱している。"
+  },
+  "055f4a3007bb01e52ca36be9ab90e2ab388e6d0ad94f16c5ab11b717f0f259bd": {
+    "category": "anime_original",
+    "zh": "继续直行，喷气机就会撞上来。",
+    "ja": "このまま直進すればジェット機が激突する。"
+  },
+  "9f35874dfc16e9be7a2775fb4ee40562478d550de4853011466e9e59238e2c2f": {
+    "category": "anime_original",
+    "zh": "注意加速时的过载和转向操作。",
+    "ja": "加速のGとステアリング操作に注意。"
+  },
+  "455426726fe1f0f709aece712fa8923b500dfdbbb8b63a188d80655d68a32c1e": {
+    "category": "anime_original",
+    "zh": "密码确认。解除保护系统。开始备份数据并转移系统。",
+    "ja": "パスワード確認。ガードシステム解除。データのバックアップ及びシステムの移動を実行する。"
+  },
+  "4b8cf64f5d1005bd5de211ceafdf81f18b802895e4b93b6538d3d32e01bd8c60": {
+    "category": "anime_original",
+    "zh": "扭矩分配的 ROM 数据确实存在少许误差。",
+    "ja": "確かにトルクスプリットのロムのデータに若干の誤差が認められる。"
+  },
+  "6848eb66d61d25963b627436370e2b3064688f91750c7f7702ffd903d9e30308": {
+    "category": "anime_original",
+    "zh": "推进器启动。引擎即将达到临界点，开始倒计时。",
+    "ja": "ブーストポッド作動。エンジン臨界点へカウントスタート。"
+  },
+  "4c1cfbeaff3708093fd2c5b35c4d2d5beb9de1a078450194482a11000c790f82": {
+    "category": "anime_original",
+    "zh": "我的心意没有变。你的愿望，也是我的愿望。",
+    "ja": "その思いは変わらない。君の願いは、私の願いでもある。"
+  },
+  "c899cb897f886863c7d81e9431782fc5168fb43399e15868d4af561fa2fedcb5": {
+    "category": "anime_original",
+    "zh": "我只是依照程序行事。这就是我的使命。",
+    "ja": "私はプログラムに従っただけだ。それが私の使命なのだ"
+  },
+  "71312e24855a66f2f023853721cfc0bd4a14d6edc230bf5412ed633f69ceffe6": {
+    "category": "anime_original",
+    "zh": "不过，因为采用了双推进器，动力已经提升到原来的二点八倍。",
+    "ja": "だが、ツインブーストになったため、パワーは2.8倍にアップしている"
+  },
+  "d978126864c0386743cd6b847cc77a4f628edfb4c6269acbaeb14b808041714b": {
+    "category": "anime_original",
+    "zh": "和我的系统比以前配合得更好了。",
+    "ja": "私のシステムと今まで以上にうまく噛み合っている"
+  },
+  "7a69858ef81c767430f9f9da7d4489cd767d94a0a0f68ea962f45cb35440cb27": {
+    "category": "anime_original",
+    "zh": "接近半径四十米的左弯。",
+    "ja": "左四十アールカーブ接近。"
+  },
+  "8d42ab4449e3315184378f8322d9afe99c9b5d3cd412876a5452a8c8d9504206": {
+    "category": "anime_original",
+    "zh": "距离引擎达到临界点还有二十秒。",
+    "ja": "エンジン臨界点へあと二十秒。"
+  },
+  "cba654330851f04f66d598b39166e342820d48913b5b496558103a9e047a9001": {
+    "category": "anime_original",
+    "zh": "接下来是左弯。降挡。",
+    "ja": "続いて左コーナー。ギアを落とせ。"
+  },
+  "841d94e5cf40269240e2bc0ee1779886dcfd5ee865462c3a3f529181c87df7a8": {
+    "category": "anime_original",
+    "zh": "出了发夹弯就是后直道。加速。",
+    "ja": "ヘアピンカーブを抜けると、バックストレッチだ。加速せよ。"
+  },
+  "50ffeb48025e75bf0f0e02ef3a9fd5b2fcc92a2b33c1fb314b39d928852bd3e1": {
+    "category": "anime_original",
+    "zh": "离远一点，隼人。我会坏掉的。",
+    "ja": "離れてくれ、ハヤト。私が壊れる。"
+  },
+  "97a6ab8d163ac50fb68584430a833b0fac47a4b9f9f8d0fff3fc6b1dde490fbb": {
+    "category": "anime_original",
+    "zh": "暴露在电波下超过十秒，我的程序本身就会被破坏。",
+    "ja": "十秒以上電波にさらされると、私のプログラム自体が破壊されてしまう。"
+  },
+  "9aaef69977b6c20039a0c127e0395a42b45cb048e48961d4a35f8d7ce03aa2f0": {
+    "category": "anime_adapted",
+    "zh": "推进器有使用时限。超过时限，引擎会受损。",
+    "ja": "ブーストには使用限界がある。限界を超えるとエンジンが損傷する。"
+  },
+  "a6aa2bb216565571fbaae11723c07e9c1ef571884e46a0f59da213d0c9069431": {
+    "category": "anime_adapted",
+    "zh": "车损检查完毕。燃油系统有故障。",
+    "ja": "車体の損傷チェック完了。燃料系統に異常がある。"
+  },
+  "0fa783f4d88ba9e1884e2a0ff5338f4ea506e1b96f6d9fb6a14d4af0172e95c3": {
+    "category": "anime_adapted",
+    "zh": "为什么要换胎？",
+    "ja": "タイヤ交換が必要な理由は何だ？"
+  },
+  "a2bbcafd36bb46dedd1ec80f01690dc3bcafeb53779466637bc816824112fc01": {
+    "category": "anime_adapted",
+    "zh": "引擎温度过高，马上减速。",
+    "ja": "エンジンが過熱している。すぐに速度を落とせ。"
+  },
+  "dc7c2bfc9d80afd6b60741514ff117db97a681a28cf5fa6e2afbddee49cd59ae": {
+    "category": "anime_adapted",
+    "zh": "襟翼系统已启动。",
+    "ja": "フラップシステムを起動した。"
+  },
+  "c23bf13044a522d4c9e4a2d17fc2727ad8f9ca868378fc76bd53982def17f291": {
+    "category": "anime_adapted",
+    "zh": "接下来是五百米直道。",
+    "ja": "この先は五百メートルのストレートだ。"
+  },
+  "47c2eeae1b986aa1b08d74cf00af43371ade3a3f1859ae6a296d81f3afbae7e0": {
+    "category": "anime_adapted",
+    "zh": "异常保护已解除。开始检查车况。",
+    "ja": "異常時の保護を解除。車体のチェックを開始する。"
+  },
+  "a8dac461c60be34de9e6e9f04da7ab65d75b767e5e213e67d2502eee760dfb63": {
+    "category": "attack_mode",
+    "zh": "进攻模式。当前方式 出弯加速超车。先把出弯牵引和直线初速做好，不要急着在弯心硬上。",
+    "ja": "アタックモード。攻め方は立ち上がりのトラクション。出口のトラクションと直線の初速を確保。コーナーの中で無理に仕掛けるな。"
+  },
+  "64a3ab78c0bb3940df0892a8f8b666c639097fb02c5f65c990067aade27adfe1": {
+    "category": "attack_mode",
+    "zh": "进攻模式。当前先不攻。先准备出弯加速超车，等待进攻时机。",
+    "ja": "アタックモード。まだ仕掛けるな。立ち上がりのトラクションの準備段階だ。"
+  },
+  "a3e3213b83e0cd47234bfdd778a9070e701b49f27fb1f6878c3446934c4cf74e": {
+    "category": "attack_mode",
+    "zh": "进攻模式。当前先不攻。当前最像 出弯加速超车，但执行条件还没完整。",
+    "ja": "アタックモード。今は待て。立ち上がりのトラクションを狙えるが、まだ条件がそろっていない。"
   }
 }

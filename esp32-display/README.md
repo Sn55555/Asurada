@@ -53,7 +53,22 @@ Asurada 车载显示适配器。ESP 开机进入主仪表，左滑依次切换�
 
 ## 构建及启动
 
-本机固件构建使用已有 PlatformIO 55.3.38 / Arduino 3.3.8 和 Dragon Radar 的 GFX 1.6.4；路径写在 `firmware/platformio.ini`。
+固件依赖由 `firmware/platformio.ini` 固定。首次构建下载 pioarduino 55.03.38（Arduino 3.3.8）、Arduino GFX 1.7.0 和 SensorLib 0.3.3。构建脚本在项目本地的 SensorLib 副本中应用 CST92xx 触屏补丁，保留 I²C 读失败与手指正常抬起的区分。
+
+在 Windows 的仓库根目录，可独立于电脑端语音适配先构建固件并安装伴随进程所需的浏览器。
+
+```powershell
+py -3.11 -m pip install platformio==6.1.19
+py -3.11 -m platformio run -d esp32-display/firmware -e amoled175c
+Push-Location esp32-display
+npm install
+npx playwright install chromium
+Pop-Location
+```
+
+Windows 的 COM 配对和 Windows 语音后端按 [移植方案](../doc/v2.1/Asurada_Windows原生移植与验收方案.md) 实现。已有相容固件的 ESP 可以先用于局域网画面验收。
+
+macOS 的预览仍可使用以下方式启动。
 
 ```sh
 ~/.platformio/penv/bin/pio run -d esp32-display/firmware
