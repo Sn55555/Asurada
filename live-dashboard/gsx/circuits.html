@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全部赛道 · 阿斯拉达车载电脑</title><link rel="icon" href="mark.png"><link rel="stylesheet" href="circuits.css">
+<script src="surface-catalog.js?v=full28" defer></script><script src="circuit-code.js" defer></script><script src="local-surfaces.js?v=svg-image" defer></script><script src="circuits.js?v=svg-image" defer></script></head>
+<body><main><header><a href="./?style=classic#lines-shanghai">‹ 车载电脑</a><strong>SUGO ASURADA</strong></header>
+<section class="panel"><div class="toolbar"><h1>全部赛道</h1><label class="file-button">读取游戏赛道文件夹<input type="file" id="folder" webkitdirectory multiple></label><button id="pack" type="button" hidden>导出本机地图包</button></div>
+<div class="filters"><label for="track">赛道布局</label><select id="track"></select><output id="coverage"></output></div>
+<div class="display"><svg id="viewer" role="img" aria-label="游戏地面图，可缩放和平移" tabindex="0" hidden><image id="ground"/></svg><div id="empty" hidden></div><div class="tools" hidden><button id="less" aria-label="缩小">−</button><button id="fit">全图</button><button id="more" aria-label="放大">＋</button></div></div>
+<footer><span id="source"></span><span id="feedback" role="status"></span></footer></section>
+<p>选游戏目录里的 <code>2025_asset_groups/environment_package/tracks</code>，或选已复制的「F1赛道文件」文件夹。地图在当前浏览器生成并保存。</p><ul id="failures"></ul></main></body></html>

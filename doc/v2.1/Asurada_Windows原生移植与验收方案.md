@@ -10,7 +10,7 @@
 
 在运行 F1 25 的 Windows 10 或 11 x64 电脑上，用原生 PowerShell 和 CPython 3.11 安装、启动和退出 Asurada。干净检出应能完成回放、接收本机 UDP、计算策略并显示仓库自带的网页仪表。语音也纳入同一移植版本。以 Windows 系统语音和可选的语音后端验收，可使用仓库提供的日语适配器与参考音频，也可在本机配置其他音色。缺少音色包时仍可使用核心、网页和系统语音。
 
-网页仪表使用仓库中的静态资源。完整 G.S.X 座舱在提供单独发布的静态目录后验收。ESP 机械头是设备级验收，使用已配对设备完成。初代 AC 的遥测接入沿用其单独方案，在 Windows 核心可运行后接入。[G.S.X 静态资源](../../macos-voice/README.md) · 初代 AC 调研另有本地专题
+网页仪表与完整 G.S.X 座舱的静态资源均随仓库提供。ESP 机械头是设备级验收，使用已配对设备完成。初代 AC 的遥测接入沿用其单独方案，在 Windows 核心可运行后接入。[G.S.X 文件入口](../../live-dashboard/gsx/index.html) · 初代 AC 调研另有本地专题
 
 ## Windows 端适配清单
 
@@ -86,6 +86,12 @@ Get-Item (Join-Path $env:ASURADA_RUNTIME_DIR 'dashboard\debug_dashboard.html')
 $asuradaPython = (Resolve-Path .\.venv-win\Scripts\python.exe).Path
 $asuradaRuntime = Read-Host '输入第一个窗口使用的 ASURADA_RUNTIME_DIR'
 & $asuradaPython .\live-dashboard\server.py --feed-path (Join-Path $asuradaRuntime 'dashboard\live_payload.json')
+```
+
+要看完整 G.S.X 座舱，在第二个终端启动下列服务。它默认从仓库加载 `live-dashboard/gsx/`，浏览器打开 `http://127.0.0.1:8767/`。
+
+```powershell
+& $asuradaPython .\live-dashboard\cockpit_server.py (Join-Path $asuradaRuntime 'dashboard\live_payload.json') --port 8767
 ```
 
 ## 通过条件

@@ -36,7 +36,8 @@ def voice_meter(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("feed", type=Path, help="Receiver's live_payload.json")
-    parser.add_argument("--assets", type=Path, required=True, help="G.S.X cockpit static directory")
+    parser.add_argument("--assets", type=Path, default=Path(__file__).resolve().parent / "gsx",
+                        help="G.S.X cockpit static directory (defaults to the bundled frontend)")
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--replay-runner", type=Path, help="Local replay command script")
     args = parser.parse_args()
@@ -45,7 +46,7 @@ def main():
     dist = args.assets.resolve()
     missing = [name for name in ("index.html", "circuits.html", "questions.js") if not (dist / name).is_file()]
     if missing:
-        parser.error(f"G.S.X 静态目录 {dist} 缺少 {', '.join(missing)}。请按 macos-voice/README.md 准备完整 dist 目录。")
+        parser.error(f"G.S.X 静态目录 {dist} 缺少 {', '.join(missing)}。请核对检出文件或 --assets 路径。")
 
     app = Path(__file__).resolve().parents[1] / "output/macos-voice/Asurada Voice.app"
     qa = CockpitSession(args.feed, app)

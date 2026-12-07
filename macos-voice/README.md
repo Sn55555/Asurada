@@ -23,14 +23,13 @@
 
 ## G.S.X 网页座舱
 
-座舱服务使用独立发布的 G.S.X 前端。可从已部署的电脑复制完整的静态目录。本项目开发机使用仓库下的 `output/sites-2026-11-26/telemetry-preview/dist/`。将该目录带到新电脑，包括赛道图、样式和音频子目录。接收端的原始遥测、回放库和话筒录音都无需复制。
+座舱服务默认使用仓库的 `live-dashboard/gsx/`。它包含座舱、赛道图、演示回放和音频子目录。开发其他 G.S.X 版本时，可以用 `--assets` 指向另一个完整的静态目录。
 
 在仓库根目录执行以下命令。将 `GSX_DIST` 设置为实际复制位置。启用语音问答时需要先按上文构建语音应用并配置本机语音环境。
 
 ```sh
-GSX_DIST=output/sites-2026-11-26/telemetry-preview/dist
 asurada-core/.venv/bin/python live-dashboard/cockpit_server.py \
-  asurada-core/runtime_logs/dashboard/live_payload.json --assets "$GSX_DIST"
+  asurada-core/runtime_logs/dashboard/live_payload.json
 ```
 
 浏览器打开 `http://127.0.0.1:8766/`。目录根部应包含 `index.html`、`circuits.html` 和 `questions.js`。调试页面由仓库里的 `live-dashboard/static/` 提供。

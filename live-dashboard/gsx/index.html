@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101723">
+  <meta name="description" content="阿斯拉达驾驶仪表与逐圈遥测回放">
+  <title>阿斯拉达 · 驾驶座舱</title>
+  <link rel="icon" href="mark.png">
+  <link rel="stylesheet" href="cbv.css">
+  <link rel="stylesheet" href="style.css?v=round3-monitor">
+  <script src="instruments.js?v=resource-standby" defer></script>
+  <script src="radio.js?v=gsx-last-caption" defer></script>
+  <script src="demo.js" defer></script>
+  <script src="signal-data.js" defer></script>
+  <script src="track-map.js" defer></script>
+  <link rel="stylesheet" href="line-monitor.css?v=window-fit1">
+  <script src="circuit-edges.js?v=shanghai" defer></script>
+  <script src="line-monitor.js?v=classic-drag" defer></script>
+  <script src="monitor-windows.js" defer></script>
+  <script src="surface-catalog.js?v=full28" defer></script>
+  <script src="circuit-code.js" defer></script><script src="local-surfaces.js?v=svg-image" defer></script>
+  <script src="lap-map.js?v=svg-image" defer></script>
+  <script src="replay.js?v=recorded-resources" defer></script>
+  <script src="cbv-frames.js" defer></script>
+  <script src="cbv-motion/manifest.js" defer></script>
+  <script src="cbv.js?v=gsx" defer></script>
+  <link rel="stylesheet" href="questions.css?v=dial2">
+  <script src="questions.js?v=gsx-last-caption" defer></script>
+</head>
+<body data-view="cockpit">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs><g id="track-sheet">
+      <path id="sheet-infield" fill="#549844"/>
+      <path id="sheet-road" fill="#454153" fill-rule="evenodd"/>
+      <path id="kerb-light" fill="#f4e8d1" stroke="#f4e8d1" vector-effect="non-scaling-stroke" stroke-width="1.25" stroke-linejoin="round"/><path id="kerb-red" fill="#bd4746" stroke="#bd4746" vector-effect="non-scaling-stroke" stroke-width="1.25" stroke-linejoin="round"/>
+      <path id="sheet-white-lines" stroke="#eee9dc" stroke-width=".32" fill="none" stroke-linejoin="round"/>
+      <g id="course-borders" fill="none" stroke="#eee9dc" stroke-linejoin="round"></g>
+    </g></defs>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="2.5"/></symbol>
+    <symbol id="icon-full" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3 19V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10H3Zm9-8v5m-2-2h4"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 6M4 11V5m0 6h6"/></symbol>
+    <symbol id="icon-gauge" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0ZM12 14l4-5"/></symbol>
+    <symbol id="icon-wave" viewBox="0 0 24 24"><path d="M2 13h4l3-7 4 13 3-8 2 2h4"/></symbol>
+  </svg>
+  <header class="top">
+    <div class="top-inner">
+      <a class="identity" href="./" aria-label="SUGO ASURADA 驾驶座舱">
+        <span class="insignia" aria-hidden="true"><i></i><i></i><i></i></span>
+        <strong><b>SUGO</b> ASURADA</strong><span class="top-sub">G.S.X</span>
+      </a>
+      <nav class="modes" aria-label="座舱画面" data-mode="demo">
+        <button id="mode-demo" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#icon-gauge"/></svg>驾驶座舱</button>
+        <button id="mode-replay" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-wave"/></svg>车载电脑</button>
+      </nav>
+      <div class="top-actions">
+        <div id="qa-home">
+          <div id="qa-tools">
+            <a class="quiet" id="local-qa-link" target="_blank" rel="noopener" title="在这台 Mac 上打开座舱语音问答" href="http://127.0.0.1:8766/">本机问答</a>
+            <button id="ask-toggle" class="quiet" type="button" hidden aria-controls="ask-panel" aria-pressed="false">开始问答</button>
+            <details id="ask-panel" hidden>
+              <summary>问答记录</summary>
+              <div class="qa-history">
+                <p id="ask-status" role="status"></p>
+                <p id="head-qa-time"></p>
+                <ol id="ask-turns" aria-label="本次问答"></ol>
+              </div>
+            </details>
+          </div>
+        </div>
+        <button id="fullscreen" class="quiet fullscreen" type="button" aria-label="切换全屏"><svg class="icon" aria-hidden="true"><use href="#icon-full"/></svg><span>全屏</span></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <h1 class="sr-only">阿斯拉达 G.S.X 驾驶座舱</h1>
+    <section class="cockpit" aria-label="G.S.X 座舱">
+      <div class="dash">
+        <section class="driver" aria-label="驾驶侧仪表">
+          <div class="gauge-view" id="gauge-view">
+            <div class="glass">
+              <canvas id="cluster" width="1200" height="1200" role="img" aria-label="速度、转速、胎况、能源、油门和刹车表盘"></canvas>
+              <div class="reflection" aria-hidden="true"></div>
+            </div>
+          </div>
+          <section class="terminal" id="terminal" aria-labelledby="terminal-title" inert>
+            <div class="terminal-screen">
+              <div class="replay-toolbar">
+                <div class="circuit-directory"><a href="./circuits.html">全部赛道</a></div>
+                <div id="sessions" class="sessions replay-sessions" aria-label="回放场次"></div>
+              </div>
+              <div class="replay-stage">
+                <div class="analysis-display" data-map="full">
+                  <svg id="lap-map" tabindex="0" role="group" aria-label="全圈赛道，可缩放、拖动或点击走线定位回放">
+                    <g id="world-scene">
+                      <image id="physics-ground" pointer-events="none"/>
+                      <use id="schematic-track" href="#track-sheet"/><g id="course-lines"></g>
+                      <g id="sector-pins" aria-hidden="true" pointer-events="none"></g>
+                    <g id="course-car" visibility="hidden" tabindex="0" role="slider" aria-label="拖动赛车定位，左右方向键逐帧" aria-valuemin="0"><circle r="20" fill="transparent" pointer-events="all"/><image href="./asurada-gsx-top.png?v=tv-overhead" x="-10" y="-15" width="20" height="30"/></g></g>
+                  </svg>
+                  <div class="map-tools" aria-label="赛道视图">
+                    <button type="button" id="view-full" aria-pressed="true">全赛道</button><button type="button" id="view-bend" aria-pressed="false">选点近看</button>
+                    <span class="zoom-tools"><button type="button" id="zoom-out" aria-label="缩小赛道">−</button><output id="map-zoom">1×</output><button type="button" id="zoom-in" aria-label="放大赛道">＋</button></span>
+                  </div>
+                  <h2 class="sr-only" id="terminal-title">弯道走线对比</h2>
+                  <svg id="bend-screen" viewBox="0 0 640 480" preserveAspectRatio="none" role="button" tabindex="0" aria-label="在弯道图上添加下一圈走线">
+                    <use id="bend-sheet" href="#track-sheet" visibility="hidden"/>
+                    <g id="lap-lines" fill="none" stroke-linejoin="round" stroke-linecap="round"></g>
+                    <path id="edge-measure" fill="none" stroke="#fff4b2" stroke-width="1.6" stroke-dasharray="3 2"/>
+                    <g id="corner-car" visibility="hidden" tabindex="0" role="slider" aria-label="拖动赛车定位，左右方向键逐帧" aria-valuemin="0"><circle r="20" fill="transparent" pointer-events="all"/>
+                      <title>初代阿斯拉达 G.S.X · 行驶方向</title>
+                      <image href="./asurada-gsx-top.png?v=tv-overhead" x="-12" y="-18" width="24" height="36"/>
+                    </g>
+                  </svg>
+                  <span id="no-position" hidden>本圈缺少连续位置采样</span>
+                  <section class="crt-window lap-window" aria-label="图中圈次"><header class="window-bar"><h3 tabindex="0" title="拖动移位，方向键微调">圈次对比</h3><button type="button" class="window-size" aria-label="放大圈次窗口" aria-pressed="false" data-window-name="圈次" title="切换窗口大小">⛶</button></header><div id="line-key"></div></section>
+                  <section class="crt-window run-window"><header class="window-bar"><h3 tabindex="0" title="拖动移位，方向键微调">RUN ANALYSIS</h3><button type="button" class="window-size" aria-label="放大弯道数据窗口" aria-pressed="false" data-window-name="弯道数据" title="切换窗口大小">⛶</button></header><div class="crt-row"><span>COURSE</span><b id="analysis-track">—</b></div><div class="crt-row"><span>RANGE</span><b id="corner-range">—</b></div><div class="crt-row"><span>V MIN</span><b id="analysis-vmin">—</b></div></section>
+                  <section class="crt-window course-window"><header class="window-bar"><h3 tabindex="0" title="拖动移位，方向键微调">COURSE MAP</h3><button type="button" class="window-size" aria-label="放大赛道图窗口" aria-pressed="false" data-window-name="赛道图" title="切换窗口大小">⛶</button></header>
+                    <button id="map-pick" type="button" aria-label="点选全赛道切换对比位置">
+                      <svg viewBox="0 0 40 34" aria-hidden="true"><path id="terminal-map" fill="none" stroke="currentColor" stroke-width="1.2"/><path id="map-window" fill="none" stroke="#b0363b" stroke-width="2.1"/><g id="map-car" visibility="hidden" pointer-events="none"><image href="./asurada-gsx-top.png?v=tv-overhead" x="-1.6" y="-2.4" width="3.2" height="4.8"/></g></svg>
+                      <span id="map-hint">点选弯道</span></button></section>
+                </div>
+                <div class="map-guide" id="map-guide">点击走线定位，滚轮缩放，放大后可拖动赛道。</div>
+              </div>
+              <aside class="replay-side" aria-label="回放控制与遥测">
+                <div class="lap-command">
+                <div class="selection" id="selection" aria-label="当前回放信息">
+                  <div class="lap-summary"><span id="lap-number">—</span><span title="本圈最高车速" id="peak-speed">—</span><span id="clip-length" hidden></span></div>
+                  <label id="lap-picker" hidden><span>播放圈</span><select id="laps"></select></label>
+                </div>
+                  <button type="button" id="play-lap" class="terminal-key">从圈首播放</button>
+                  <button class="terminal-key" id="corner-replay" type="button" hidden>回放此弯</button>
+                </div>
+                <div id="sector-strip" role="group" aria-label="按游戏赛段定位" hidden><button type="button">S1</button><button type="button">S2</button><button type="button">S3</button></div>
+                <section class="live-panel" aria-labelledby="live-title">
+                  <h3 id="live-title">瞬时遥测</h3>
+                  <div class="terminal-readings" aria-label="遥测读数">
+                    <span><small>KM/H</small><output id="speed">—</output></span>
+                    <span><small>GEAR</small><output id="gear">—</output></span>
+                    <span><small>RPM</small><output id="rpm">—</output></span>
+                    <span><small>ERS</small><output id="ers">—</output></span>
+                    <span><small>FUEL</small><output id="fuel">—</output></span>
+                  </div>
+                </section>
+                <div id="terminal-transport"></div>
+                <section class="sampling" aria-labelledby="sample-title">
+                  <header><h3 id="sample-title">同位置遥测</h3><small>在「圈次对比」中点选要叠加的圈</small></header>
+                  <div class="sample-scroll"><table><thead><tr><th>圈次</th><th>车速 <small>km/h</small></th><th title="对比圈减去主圈，正值表示对比圈更快">较主圈 <small>km/h</small></th><th>油门</th><th>刹车</th><th>挡位</th><th>转速 <small>rpm</small></th></tr></thead><tbody id="sample-rows"></tbody></table></div>
+                </section>
+                <div class="monitor-keys">
+
+                  <div class="analysis-actions"><button class="terminal-key" type="button" id="monitor-sound" aria-pressed="true">提示音开</button><audio id="monitor-cue" src="./monitor-cue.wav?v=single" preload="auto"></audio><button class="terminal-key" id="import" type="button">载入 JSON</button><input id="file" hidden type="file" accept="application/json,.json"></div>
+                </div>
+                <details class="telemetry-drawer"><summary>采样信息与赛道图来源</summary>
+                  <div class="plot-note"><span id="edge-source"></span> <span class="kerb-note">草地与红白路肩按赛道边界推算，位置和宽度仅供参考。</span> <span id="edge-distance"></span><span id="survey-credit" hidden>红白条纹按车载电脑风格绘制。</span></div>
+                  <p class="plot-note">边界图取自 <a href="https://github.com/shfonic/ShfonicDashTracks">Shfonic Dash Track Maps</a>，© Richard Hawes 与贡献者，按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 提取并投影。摩纳哥采用 Iko Rein 的 <a href="https://github.com/linklab-uva/deepracing/tree/c4127ae1c5ce3f6d9b8b8c7e87872aabce01a781/data-logger/tracks">F1 2017 边界记录</a>作历史参考。</p>
+                </details>
+                <p class="notice" id="notice" role="status"></p>
+              </aside>
+            </div>
+          </section>
+        </section>
+        <section class="navigator" aria-label="副驾驶侧导航系统">
+          <section class="radio" aria-label="阿斯拉达导航与播报">
+            <button type="button" class="radio-unit" id="head-toggle" aria-label="机头与字幕全屏" aria-pressed="false" title="机头与字幕全屏">
+              <canvas id="radio-head" width="948" height="405" role="img" aria-label="阿斯拉达导航机头，左右红灯显示播报振幅，四枚绿镜显示待命状态"></canvas>
+            </button>
+            <div class="radio-caption">
+              <span class="radio-status" id="radio-status">待命</span>
+              <div class="message" id="message" role="status">等待赛道数据</div>
+            </div>
+            <div id="head-qa-mount"></div>
+            <div class="radio-line" aria-hidden="true"></div>
+          </section>
+          <div class="nav-panel">
+            <aside class="cbv-dock" id="cbv-dock" aria-label="CB·V 辅助圆屏">
+              <canvas id="cbv-screen" width="444" height="350" role="img" aria-label="带实体边框和外圈刻度的 CB·V"></canvas>
+              <div class="cbv-actions"><button class="quiet" id="cbv-demo" type="button" aria-pressed="false">动效自检</button><output id="cbv-state">待命</output></div>
+            </aside>
+            <button id="computer-open" class="computer-open" type="button" aria-controls="terminal" aria-label="打开车载电脑回放">
+              <span class="computer-glass">
+                <svg viewBox="0 0 40 34" aria-hidden="true">
+                  <path id="dock-map" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>
+                </svg>
+                <span><strong>VOICE<br>MONITOR</strong><small>回放 <span aria-hidden="true">↗</span></small></span>
+              </span>
+            </button>
+          </div>
+        </section>
+      </div>
+      <footer class="cockpit-controls">
+        <div class="controls-meta"><span id="source-name">仪表演示</span><span id="track">SUZUKA</span></div>
+        <div id="cockpit-transport"></div>
+        <div class="controls-tools">
+          <button id="live-dial" class="quiet" type="button" hidden>回到实时仪表</button>
+          <button id="demo-reset" class="quiet" type="button" hidden>演示</button>
+          <button id="boot" class="quiet" type="button">灯条自检</button>
+          <button id="radio-toggle" class="quiet" type="button" aria-pressed="false">开启语音</button>
+        </div>
+      </footer>
+    </section>
+    <div id="transport-source" hidden>
+        <section class="transport" aria-label="播放控制">
+          <header class="transport-head">
+            <div class="panel-heading"><svg class="icon"><use href="#icon-wave"/></svg><h2 id="timeline-title">遥测曲线</h2></div>
+            <div class="legend" aria-label="曲线图例"><span class="key-speed">车速</span><span class="key-throttle">油门</span><span class="key-brake">刹车</span></div>
+          </header>
+          <div class="graph" id="graph">
+            <svg id="chart" viewBox="0 0 800 78" preserveAspectRatio="none" role="img" aria-label="车速、油门和刹车随时间变化">
+              <defs><linearGradient id="speed-fade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#526c89" stop-opacity=".23"/><stop offset="1" stop-color="#526c89" stop-opacity=".01"/></linearGradient></defs>
+              <path id="speed-area" fill="url(#speed-fade)"/><path id="throttle-trace" class="trace"/><path id="brake-trace" class="trace"/><path id="speed-trace" class="trace"/>
+            </svg>
+            <div class="cue-markers" id="cue-markers" aria-label="播报时间点"></div>
+            <div id="chart-progress" class="chart-progress" aria-hidden="true"></div>
+            <div id="playhead" class="playhead" aria-hidden="true"></div>
+            <input id="timeline" type="range" min="0" max="28" step=".01" value="0" aria-label="回放进度">
+          </div>
+          <div class="transport-controls">
+            <button id="toggle" class="play" type="button"><svg class="icon"><use id="play-icon" href="#icon-play"/></svg><span id="play-label">播放</span></button>
+            <button id="restart" class="quiet icon-button" type="button" aria-label="回到片段开头"><svg class="icon"><use href="#icon-reset"/></svg></button>
+            <div class="time"><output id="clock">00:00.0</output><span> / </span><span id="end-time">00:00.0</span></div>
+            <label class="rate-label"><span class="sr-only">播放速度</span><select id="rate"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+          </div>
+        </section>
+    </div>
+  </main>
+</body>
+</html>

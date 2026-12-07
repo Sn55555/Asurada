@@ -1,0 +1,1 @@
+const cbvMotion = {"rate":60,"size":128,"columns":16,"span":112,"tracks":{"boot":{"count":73,"slowdown":1},"idle":{"count":41,"slowdown":1},"wave":{"count":458,"slowdown":1},"analysis":{"count":356,"slowdown":2},"interference":{"count":781,"slowdown":2},"clear":{"count":128,"slowdown":1}}};

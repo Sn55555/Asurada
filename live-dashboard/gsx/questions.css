@@ -1,0 +1,33 @@
+.top-actions, #qa-tools { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; }
+.top-actions { justify-self: end; }
+#qa-tools { position: relative; }
+#qa-tools .quiet { color: #253754; border-color: #9facbf; background: #dfe5ee; }
+#qa-tools .quiet:hover { background: white; }
+#ask-toggle[aria-pressed=true] { color: white; background: #22449e; }
+[data-local-telemetry] #local-qa-link,
+[data-local-telemetry] #radio-toggle,
+[data-live-dial=true] #cockpit-transport { display: none; }
+#ask-panel summary { cursor: pointer; white-space: nowrap; font-size: .9rem; }
+.qa-history { position: absolute; top: calc(100% + .65rem); right: 0; z-index: 15;
+  width: min(23rem, 88vw); max-height: min(21rem, 52vh); overflow: auto;
+  padding: .8rem 1rem; background: #182332; color: #e9eff7; border: 1px solid #74849b;
+  border-radius: .35rem; box-shadow: 0 6px 20px #10152055; }
+#ask-turns { list-style: none; padding: 0; margin: 0; max-height: 14rem; overflow: auto; }
+#ask-turns li { display: grid; gap: .2rem; margin-top: .6rem; padding-top: .55rem; border-top: 1px solid #445268; overflow-wrap: anywhere; }
+#ask-turns small, #ask-turns details { display: block; color: #c3cede; }
+.ask-time, #head-qa-time { color: #b7d6e5; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.ask-time.slow, #head-qa-time.slow { color: #efc194; }
+#head-toggle { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.radio:is(:fullscreen,.head-focus) { display: flex; flex-direction: column; justify-content: center; align-items: center;
+  width: 100%; height: 100%; max-width: none; margin: 0; background: #101520; color: #e8eef7; }
+.radio.head-focus { position: fixed; inset: 0; z-index: 30; }
+.radio:is(:fullscreen,.head-focus) #head-toggle { width: min(94vw, 145vh); cursor: zoom-out; }
+.radio:is(:fullscreen,.head-focus) .radio-caption { width: min(90%, 52rem); font-size: clamp(1.1rem,2.8vh,2rem); }
+.radio:is(:fullscreen,.head-focus) .qa-history { top: auto; bottom: calc(100% + .5rem); right: 50%; transform: translateX(50%); }
+@media(max-width:740px) {
+  .top-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; }
+  .top-actions { margin-left: auto; }
+  .top-actions #fullscreen span { display: none; }
+  .modes { order: 3; }
+  #qa-home .qa-history { position: fixed; top: 4.3rem; right: .6rem; }
+}

@@ -1,0 +1,63 @@
+.assistant-instruments {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+.assistant-instruments .radio {
+  width: 100%;
+}
+.assistant-instruments .radio-unit {
+  margin-inline: auto;
+}
+.cbv-dock {
+  width: min(100%, 164px);
+}
+.cbv-dock canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 6px 8px #000a);
+}
+.cbv-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  min-height: 24px;
+  justify-content: space-between;
+}
+.cbv-actions button {
+  padding: 3px 6px;
+  font-size: .72rem;
+}
+.cbv-actions output {
+  font: .72rem var(--mono);
+  color: #c1d1cb;
+  white-space: nowrap;
+}
+@media (min-width: 661px) and (max-width: 900px) {
+  .assistant-instruments {
+    gap: 9px;
+  }
+  .assistant-instruments .radio-unit {
+    margin-block: 12px 8px;
+  }
+  .assistant-instruments .message {
+    min-height: 0;
+  }
+  .assistant-instruments .radio-line {
+    margin-top: 8px;
+  }
+  .cbv-dock {
+    width: min(100%, 120px);
+  }
+}
+@media (max-width: 660px) {
+  .cbv-dock {
+    width: min(100%, 130px);
+  }
+}
